@@ -21,6 +21,8 @@ def main() -> None:
     main_activity = (src / "app/src/com/pocketnt/app/MainActivity.java").read_text(encoding="utf-8")
     about = (src / "app/src/com/pocketnt/app/About.java").read_text(encoding="utf-8")
     strings = (src / "app/res/values/strings.xml").read_text(encoding="utf-8")
+    xanaos_strings = (src / "app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
+    android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
 
     required_manifest = [
         'android:screenOrientation="fullSensor"',
@@ -28,6 +30,9 @@ def main() -> None:
         'android.intent.action.MAIN',
         'android.intent.category.HOME',
         'android.intent.category.DEFAULT',
+        '<queries>',
+        '<category android:name="android.intent.category.LAUNCHER" />',
+        'android:name=".AndroidAppsActivity"',
         f'android:versionName="{cfg["xanaos_version"]}"',
         f'android:targetSdkVersion="{cfg["android"]["target_sdk"]}"',
     ]
@@ -48,8 +53,16 @@ def main() -> None:
         raise SystemExit("Le nom d'application Android n'est pas XanaOS.")
     if not (src / "app/res/drawable/xanaos_launcher.xml").is_file():
         raise SystemExit("L'icône XanaOS n'a pas été créée.")
+    if '<string name="xanaos_android_apps">Applications Android</string>' not in xanaos_strings:
+        raise SystemExit("Les libellés du catalogue Android n'ont pas été ajoutés.")
+    if "R.string.xanaos_android_apps" not in main_activity:
+        raise SystemExit("Le menu PocketNT ne donne pas accès au catalogue Android.")
+    if "queryIntentActivities" not in android_apps or "Intent.CATEGORY_LAUNCHER" not in android_apps:
+        raise SystemExit("Le catalogue Android ne récupère pas les activités lançables.")
+    if "QUERY_ALL_PACKAGES" in manifest:
+        raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
 
-    print("Vérification réussie : HOME, identité et mises à jour XanaOS.")
+    print("Vérification réussie : HOME, identité, mises à jour et catalogue Android.")
 
 
 if __name__ == "__main__":
