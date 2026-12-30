@@ -18,11 +18,15 @@ def main() -> None:
     assert config["android"]["compile_sdk"] >= config["android"]["target_sdk"]
     assert config["android"]["min_sdk"] == 26
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
+    assert (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").is_file()
+    assert (ROOT / "docs/ANDROID-APPS.md").is_file()
     assert (ROOT / ".github/workflows/build-apk.yml").is_file()
     assert (ROOT / ".github/workflows/upstream-update.yml").is_file()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Galaxy Z Flip6" in readme
     assert "application d’accueil par défaut" in readme
+    assert "Applications Android" in readme
     assert "Chromebook" not in readme
     assert "LineageOS" not in readme
     for path in (ROOT / ".github/workflows").glob("*.yml"):
