@@ -23,6 +23,7 @@ jobs:
           bash -n scripts/integrate-kukui.sh
           bash -n scripts/diagnose-device.sh
           bash -n scripts/check-build-host.sh
+          bash -n scripts/bootstrap-build-host.sh
           bash -n scripts/build-android-system.sh
 
       - name: Check Repo manifests and Android module wiring
@@ -92,10 +93,18 @@ jobs:
           grep -Fq 'XanaOS: preinstall the upstream PocketNT Android application.' "$tmp/device/google/kukui/device.mk"
           ! grep -Fq 'vendor/xana/pocketnt/config.mk' "$tmp/vendor/xana/upstream-kukui/device/google/kukui/device.mk"
 
-      - name: Confirm standard hosted runners are rejected as full Android builders
+      - name: Confirm unsuitable runners are rejected before host setup changes
         run: |
           if bash scripts/check-build-host.sh "$PWD"; then
             echo "The standard hosted runner unexpectedly met the full Android build baseline." >&2
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 10
+          fi
+
+          if bash scripts/bootstrap-build-host.sh "$PWD"; then
+            echo "The standard hosted runner unexpectedly passed the builder bootstrap." >&2
             exit 1
           else
             status=$?
