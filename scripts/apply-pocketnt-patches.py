@@ -119,7 +119,7 @@ def patch_java(source: Path) -> None:
              'private static final String REPO = "Yoyote84/XanaOS";'),
             ("PocketNT-update.apk", "XanaOS-update.apk"),
             ("PocketNT-", "XanaOS-"),
-            ("User-Agent\", \"PocketNT", "User-Agent\", \"XanaOS"),
+            ('c.setRequestProperty("User-Agent", "PocketNT");', 'c.setRequestProperty("User-Agent", "XanaOS");'),
         ],
         "About.java": [
             ("https://pocketnt.com", "https://github.com/Yoyote84/XanaOS"),
