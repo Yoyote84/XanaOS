@@ -25,9 +25,7 @@ Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android
 
 ## Écran externe FlexWindow
 
-Le Galaxy Z Flip6 peut lancer XanaOS sur son écran de couverture par le widget de lancement **Good Lock → MultiStar → I ♡ Galaxy Foldable → Launcher Widget**. Il faut ensuite ajouter le widget Good Lock Launcher dans **Paramètres → Écran externe → Widgets**. Samsung conserve l'écran d'accueil FlexWindow et décide quelles applications peuvent être lancées. La lisibilité et la continuité avec l'écran intérieur doivent être validées sur le téléphone réel.
-
-Voir [docs/FLIP6.md](docs/FLIP6.md).
+Le compagnon recommandé pour le FlexWindow est **Lib Launcher - Z Flip**. Son accueil personnalisable lance les applications Android, sa fonction « Continue apps after closing » peut reprendre XanaOS après fermeture du téléphone et son mode « Main screen mirroring » expérimental peut recopier le bureau PocketNT. Cette dernière fonction est Premium, nécessite l'autorisation de capture Android et peut cesser de fonctionner après une mise à jour système. Lib Launcher ne remplace pas le FlexWindow Samsung. Voir [docs/FLIP6.md](docs/FLIP6.md).
 
 ## Appareil cible
 
