@@ -6,36 +6,65 @@ L’activité principale de PocketNT est déclarée comme activité HOME et rest
 
 L’activité est redimensionnable et utilise `fullSensor` au lieu du verrouillage paysage de PocketNT. Android et One UI peuvent ainsi lui transmettre les dimensions et l’orientation disponibles. Le moteur Windows doit néanmoins être testé en portrait sur l’écran intérieur 22:9.
 
-## Écran externe : FlexWindow
+## Écran externe : FlexWindow avec Lib Launcher
 
-**Oui, XanaOS peut être lancé sur l’écran externe comme une application plein écran.** La méthode recommandée pour le Z Flip6 est le widget de lancement de Good Lock / MultiStar. Il ne faut toutefois pas confondre cela avec le remplacement de l’accueil système FlexWindow : Samsung garde la main sur l’écran de couverture, ses widgets, son écran verrouillé et son accueil.
+Le compagnon recommandé pour l'écran de couverture du Galaxy Z Flip6 est **[Lib Launcher - Z Flip](https://play.google.com/store/apps/details?id=com.libratech.liblauncher)** de Libra tech. Il est conçu pour le FlexWindow : écran d'accueil personnalisable, applications, widgets, dossiers, recherche, applications récentes et raccourcis flottants.
 
-### Méthode recommandée : Good Lock + MultiStar
+La fiche officielle indique la compatibilité Android 16/17 et One UI 8.5/9. Le développeur indique avoir testé l'application sur le Flip6. Lib Launcher est une application compagnon indépendante : ce n'est pas le bureau Windows et il ne remplace pas l'accueil système Samsung.
 
-1. Ouvrir le Galaxy Store et installer **Good Lock**.
-2. Dans Good Lock, ouvrir **Life up**, puis installer et ouvrir **MultiStar**.
-3. Aller dans **I ♡ Galaxy Foldable** → **Launcher Widget**.
-4. Dans la liste, sélectionner **XanaOS** puis activer le widget de lancement.
-5. Ouvrir **Paramètres → Écran externe → Widgets**.
-6. Ajouter le widget **MultiStar / Good Lock Launcher**.
-7. Replier le téléphone, afficher le FlexWindow, faire défiler les widgets jusqu'au lanceur et toucher **XanaOS**.
+### Deux façons d'afficher XanaOS sur le FlexWindow
 
-Les intitulés peuvent légèrement varier suivant la version de One UI et de Good Lock. Si XanaOS n'apparaît pas dans MultiStar, vérifier que l'APK est installée et que l'activité principale reste déclarée avec les catégories Android `MAIN` et `LAUNCHER`.
+**A. Continuer XanaOS après avoir fermé le téléphone — méthode à tester en premier**
 
-### Autre méthode : Laboratoires Samsung
+1. Installer Lib Launcher depuis Google Play et terminer son assistant de configuration.
+2. Sur l'écran intérieur, démarrer XanaOS et attendre que le bureau PocketNT soit visible.
+3. Replier le Galaxy Z Flip6 et réveiller le FlexWindow dans le délai configuré.
+4. Dans Lib Launcher, utiliser l'action **Continue XanaOS** si elle apparaît.
+5. Pour rendre le comportement automatique : Lib Launcher → Settings → When the cover screen turns on → Per-app settings → XanaOS, puis choisir le comportement Always / toujours continuer.
+6. Si le FlexWindow revient à l'accueil Lib au lieu de reprendre XanaOS, vérifier **Keep open app** et **Auto-open Home on wake** dans les mêmes paramètres.
 
-Ouvrir **Paramètres → Fonctionnalités avancées → Labs → Applications autorisées sur l'écran externe** et activer les applications proposées. Cette liste est définie par Samsung et ne présente pas nécessairement toutes les applications installées : ne pas considérer l'absence de XanaOS dans cette liste comme une erreur du manifeste.
+Cette fonction est conçue pour rouvrir sur l'écran externe l'application utilisée sur l'écran principal. Elle repose sur les informations d'application utilisées localement par Lib Launcher. La continuité de PocketNT doit être validée sur le téléphone réel : son bureau Windows doit se redimensionner correctement à la petite surface du FlexWindow.
 
-### Ce que cette intégration permet — et ne permet pas
+**B. Recopier l'écran principal sur le FlexWindow — solution de repli**
 
-- MultiStar sert de point d'entrée pour démarrer XanaOS sur le FlexWindow.
-- Une fois démarré, PocketNT dessine son bureau Windows dans l'activité redimensionnable de XanaOS.
-- Les applications Android du catalogue s'ouvrent comme activités Android natives au-dessus de PocketNT.
-- Le bouton Accueil du FlexWindow peut ramener à l'accueil Samsung : XanaOS ne remplace pas l'accueil système externe.
-- Samsung/One UI décide quelles applications peuvent être lancées sur le FlexWindow. XanaOS ne peut pas forcer l'autorisation ni sélectionner un écran externe avec une API privée.
-- Le passage écran fermé ↔ écran ouvert peut redimensionner ou recréer l'activité. La continuité exacte, la lisibilité du bureau Windows, les commandes tactiles et le rendu GPU doivent être testés sur le SM-F741B réel.
+Lib Launcher propose **Main screen mirroring**. Cette fonction affiche et relaie les interactions de l'écran principal vers le FlexWindow ; elle pourrait donc montrer le bureau PocketNT déjà lancé au lieu de tenter de le relancer dans une fenêtre externe.
 
-La compatibilité de l'écran externe n'est donc pas déclarée validée par une simple compilation. Le test doit être effectué sur le téléphone avec sa version réelle de One UI.
+- La recopie est une fonction Premium. Le développeur permet aussi de débloquer Premium temporairement en regardant une publicité intégrée.
+- Elle est expérimentale et s'appuie sur un comportement système qui n'est pas une API publique ; une mise à jour One UI/Android peut la casser.
+- Android demande une autorisation de capture d'écran à chaque démarrage de la recopie.
+- Le contrôle tactile relayé nécessite également le service d'accessibilité de Lib Launcher.
+- La recopie ne doit pas être considérée comme une fonction validée ou garantie.
+
+### Réglages à éviter
+
+**Ne pas sélectionner Lib Launcher lui-même dans Good Lock → MultiStar → I ♡ Galaxy Foldable → Launcher Widget, et ne pas ajouter son widget Good Lock Launcher à l'écran externe.** La FAQ officielle de Lib Launcher indique que cette combinaison peut empêcher les applications de s'ouvrir sur le FlexWindow ou comprimer son écran d'accueil.
+
+La FAQ précise également que, sur un Z Flip6 avec One UI 9, les applications s'adaptent déjà à la zone des caméras : il n'est pas nécessaire de les inscrire à MultiStar pour ce motif.
+
+### Limites système à connaître
+
+- Lib Launcher ne remplace pas le FlexWindow Samsung ni son écran verrouillé.
+- Samsung garde le contrôle de l'action Accueil par défaut. Lib propose une barre de navigation expérimentale qui peut ramener à son propre accueil ; elle nécessite son service d'accessibilité.
+- La fonction de recopie utilise MediaProjection et l'accessibilité ; elle ne doit pas être confondue avec un second écran Android indépendant.
+- Les widgets peuvent ne pas tous s'afficher correctement sur le petit écran.
+- XanaOS doit rester redimensionnable et autoriser toutes les orientations, sans supposer qu'il contrôle le matériel du FlexWindow.
+
+### Parcours de test recommandé pour XanaOS
+
+1. Installer une version de XanaOS avec la même signature que la version déjà présente.
+2. Vérifier que XanaOS fonctionne comme accueil principal lorsque le téléphone est ouvert.
+3. Installer Lib Launcher et lui accorder uniquement les accès nécessaires à la fonction testée.
+4. Ajouter XanaOS à l'accueil de Lib Launcher.
+5. Lancer XanaOS sur l'écran intérieur, replier le téléphone et essayer **Continue XanaOS**.
+6. Vérifier le retour au bureau, l'orientation, le clavier, les boutons, la taille du bureau Windows et la consommation.
+7. Si la reprise directe ne fonctionne pas, tester séparément **Main screen mirroring** en acceptant explicitement la capture d'écran.
+8. Déplier le téléphone et vérifier que le bureau revient correctement sur l'écran intérieur.
+
+Références :
+- [Lib Launcher — site officiel et fonctions](https://libratech-lab.com/en/liblauncher/)
+- [Lib Launcher — FAQ officielle](https://libratech-lab.com/en/liblauncher/help/)
+- [Lib Launcher — historique des versions](https://libratech-lab.com/en/liblauncher/updates/)
+- [Lib Launcher — Google Play](https://play.google.com/store/apps/details?id=com.libratech.liblauncher)
 
 ## Pourquoi l'application est redimensionnable
 
