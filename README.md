@@ -39,7 +39,7 @@ Le fichier upstream/versions.json est la source de vérité.
 3. En cas de changement, le workflow prépare une pull request : mise à jour du commit amont, de l’API de compilation et de la version XanaOS.
 4. La CI construit l’application depuis le code amont épinglé, applique les modifications XanaOS, vérifie le manifeste HOME et compile l’APK.
 5. Après fusion et avec la clé de signature configurée, une release vX.Y.Z est publiée dans ce dépôt.
-6. L’application installée vérifie les releases XanaOS et ouvre l’installateur Android pour une mise à jour signée.
+6. L’application installée vérifie les releases XanaOS et ouvre l’installateur Android pour une mise à jour signée. **Le dépôt étant actuellement privé, ce contrôle embarqué ne pourra fonctionner qu’après publication d’un flux public de mises à jour ou ouverture publique des releases. Aucun jeton privé ne doit être intégré à l’APK.**
 
 La CI ne modifie pas automatiquement le target SDK lors de chaque nouvelle API. Elle met à jour le SDK de compilation et laisse le target SDK inchangé jusqu’à ce que les comportements Android aient été évalués. Cela évite d’activer des changements de permissions ou de comportement sans test.
 
