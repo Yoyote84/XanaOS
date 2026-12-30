@@ -8,57 +8,65 @@ L’activité est redimensionnable et utilise `fullSensor` au lieu du verrouilla
 
 ## Écran externe : FlexWindow avec Lib Launcher
 
-Le compagnon recommandé pour l'écran de couverture du Galaxy Z Flip6 est **[Lib Launcher - Z Flip](https://play.google.com/store/apps/details?id=com.libratech.liblauncher)** de Libra tech. Il est conçu pour le FlexWindow : écran d'accueil personnalisable, applications, widgets, dossiers, recherche, applications récentes et raccourcis flottants.
+Le compagnon recommandé pour le FlexWindow du Galaxy Z Flip6 est **[Lib Launcher - Z Flip](https://play.google.com/store/apps/details?id=com.libratech.liblauncher)** de Libra tech. Il fournit un accueil de couverture, un tiroir d'applications, des applications récentes, des widgets et des commandes flottantes. Il ne remplace pas l'accueil système Samsung.
 
-La fiche officielle indique la compatibilité Android 16/17 et One UI 8.5/9. Le développeur indique avoir testé l'application sur le Flip6. Lib Launcher est une application compagnon indépendante : ce n'est pas le bureau Windows et il ne remplace pas l'accueil système Samsung.
+### Reprendre XanaOS depuis l'écran intérieur
 
-### Deux façons d'afficher XanaOS sur le FlexWindow
+Lib Launcher propose **Continue apps after closing**. Depuis la version 1.3.0, il peut afficher sur le FlexWindow une suggestion de l'application utilisée sur l'écran intérieur avant fermeture. La suggestion est disponible pendant les cinq minutes qui suivent la fermeture. La toucher lance l'application sur l'écran externe. Des règles par application permettent ensuite de toujours continuer une application automatiquement.
 
-**A. Continuer XanaOS après avoir fermé le téléphone — méthode à tester en premier**
+Procédure :
+1. Installer Lib Launcher depuis Google Play.
+2. Ouvrir ses paramètres et autoriser **Usage access** (accès aux données d'utilisation).
+3. Dans **When the cover screen turns on**, activer **Continue apps after closing**.
+4. Dans **Per-app settings**, choisir XanaOS et régler le comportement de reprise (suggestion ou lancement automatique si cette option est proposée).
+5. Téléphone ouvert, lancer XanaOS et attendre que le bureau PocketNT soit visible.
+6. Fermer le téléphone et réveiller le FlexWindow dans les cinq minutes.
+7. Toucher **Continue XanaOS** si la suggestion apparaît. Vérifier que le bureau PocketNT s'affiche et que ses contrôles restent utilisables.
 
-1. Installer Lib Launcher depuis Google Play et terminer son assistant de configuration.
-2. Sur l'écran intérieur, démarrer XanaOS et attendre que le bureau PocketNT soit visible.
-3. Replier le Galaxy Z Flip6 et réveiller le FlexWindow dans le délai configuré.
-4. Dans Lib Launcher, utiliser l'action **Continue XanaOS** si elle apparaît.
-5. Pour rendre le comportement automatique : Lib Launcher → Settings → When the cover screen turns on → Per-app settings → XanaOS, puis choisir le comportement Always / toujours continuer.
-6. Si le FlexWindow revient à l'accueil Lib au lieu de reprendre XanaOS, vérifier **Keep open app** et **Auto-open Home on wake** dans les mêmes paramètres.
+Cette fonction se base sur l'application récemment utilisée et la relance sur le FlexWindow. Ce n'est pas une garantie que l'instance Activity exacte et chaque fenêtre Windows soient transférées sans changement : le test réel reste obligatoire.
 
-Cette fonction est conçue pour rouvrir sur l'écran externe l'application utilisée sur l'écran principal. Elle repose sur les informations d'application utilisées localement par Lib Launcher. La continuité de PocketNT doit être validée sur le téléphone réel : son bureau Windows doit se redimensionner correctement à la petite surface du FlexWindow.
+### Conserver une application déjà ouverte sur le FlexWindow
 
-**B. Recopier l'écran principal sur le FlexWindow — solution de repli**
+Ne pas confondre cette reprise avec **Keep open app**. Ajoutée en version 1.3.8, cette option garde l'application déjà ouverte sur le FlexWindow lorsque l'écran de couverture s'éteint puis se rallume, pendant 30 secondes, 1 minute, 5 minutes ou toujours. Elle ne sert pas à déplacer XanaOS de l'écran intérieur vers l'extérieur.
 
-Lib Launcher propose **Main screen mirroring**. Cette fonction affiche et relaie les interactions de l'écran principal vers le FlexWindow ; elle pourrait donc montrer le bureau PocketNT déjà lancé au lieu de tenter de le relancer dans une fenêtre externe.
+### Recopier l'écran intérieur : Main screen mirroring
 
-- La recopie est une fonction Premium. Le développeur permet aussi de débloquer Premium temporairement en regardant une publicité intégrée.
-- Elle est expérimentale et s'appuie sur un comportement système qui n'est pas une API publique ; une mise à jour One UI/Android peut la casser.
-- Android demande une autorisation de capture d'écran à chaque démarrage de la recopie.
-- Le contrôle tactile relayé nécessite également le service d'accessibilité de Lib Launcher.
-- La recopie ne doit pas être considérée comme une fonction validée ou garantie.
+Lib Launcher propose également **Main screen mirroring**, une recopie du grand écran vers le FlexWindow avec relais des interactions tactiles.
+
+- La fonction est Premium et expérimentale.
+- La capture utilise MediaProjection ; Android demande l'autorisation de partage d'écran à chaque démarrage.
+- L'accessibilité est requise pour relayer les interactions tactiles.
+- Le développeur précise que le mécanisme de recopie repose sur un comportement système qui n'est pas une API publique et qui peut cesser de fonctionner après une mise à jour Android/One UI.
+- La recopie se termine lorsque le téléphone est déplié.
+
+Cette recopie peut être testée comme solution expérimentale pour visualiser le bureau PocketNT, mais elle ne doit pas devenir le mode principal de XanaOS tant que le relais tactile et la stabilité sur le SM-F741B ne sont pas validés.
 
 ### Réglages à éviter
 
-**Ne pas sélectionner Lib Launcher lui-même dans Good Lock → MultiStar → I ♡ Galaxy Foldable → Launcher Widget, et ne pas ajouter son widget Good Lock Launcher à l'écran externe.** La FAQ officielle de Lib Launcher indique que cette combinaison peut empêcher les applications de s'ouvrir sur le FlexWindow ou comprimer son écran d'accueil.
+Ne pas sélectionner **Lib Launcher lui-même** dans Good Lock → MultiStar → I ♡ Galaxy Foldable → Launcher Widget, et retirer le widget Good Lock Launcher de l'écran de couverture s'il est présent. La FAQ officielle indique que cette association peut empêcher certaines applications de s'ouvrir ou comprimer l'accueil Lib Launcher.
 
-La FAQ précise également que, sur un Z Flip6 avec One UI 9, les applications s'adaptent déjà à la zone des caméras : il n'est pas nécessaire de les inscrire à MultiStar pour ce motif.
+La FAQ précise que sur un Z Flip6 sous One UI 9, les applications évitent déjà la zone des caméras ; il n'est pas nécessaire de les ajouter à MultiStar pour ce motif.
 
 ### Limites système à connaître
 
 - Lib Launcher ne remplace pas le FlexWindow Samsung ni son écran verrouillé.
-- Samsung garde le contrôle de l'action Accueil par défaut. Lib propose une barre de navigation expérimentale qui peut ramener à son propre accueil ; elle nécessite son service d'accessibilité.
-- La fonction de recopie utilise MediaProjection et l'accessibilité ; elle ne doit pas être confondue avec un second écran Android indépendant.
-- Les widgets peuvent ne pas tous s'afficher correctement sur le petit écran.
+- Samsung garde le contrôle de l'action Accueil par défaut.
+- Les accès Usage Access, affichage par-dessus les autres applications, notifications et accessibilité ont des objectifs distincts. N'accorder que ceux nécessaires à la fonction utilisée.
+- Les widgets Android peuvent ne pas tous être adaptés à la petite surface.
 - XanaOS doit rester redimensionnable et autoriser toutes les orientations, sans supposer qu'il contrôle le matériel du FlexWindow.
 
-### Parcours de test recommandé pour XanaOS
+### Parcours de test recommandé
 
-1. Installer une version de XanaOS avec la même signature que la version déjà présente.
-2. Vérifier que XanaOS fonctionne comme accueil principal lorsque le téléphone est ouvert.
-3. Installer Lib Launcher et lui accorder uniquement les accès nécessaires à la fonction testée.
-4. Ajouter XanaOS à l'accueil de Lib Launcher.
-5. Lancer XanaOS sur l'écran intérieur, replier le téléphone et essayer **Continue XanaOS**.
-6. Vérifier le retour au bureau, l'orientation, le clavier, les boutons, la taille du bureau Windows et la consommation.
-7. Si la reprise directe ne fonctionne pas, tester séparément **Main screen mirroring** en acceptant explicitement la capture d'écran.
-8. Déplier le téléphone et vérifier que le bureau revient correctement sur l'écran intérieur.
+1. Installer une version de XanaOS signée avec la même clé que l'installation existante.
+2. Vérifier que XanaOS est l'accueil principal lorsque le téléphone est ouvert.
+3. Installer Lib Launcher et accorder Usage access.
+4. Ajouter XanaOS à la règle **Continue apps after closing**.
+5. Lancer XanaOS sur l'écran intérieur, fermer le téléphone et essayer la suggestion dans les cinq minutes.
+6. Vérifier orientation, dimensions, clavier, commandes PocketNT, fenêtres Windows et consommation.
+7. Tester séparément **Keep open app** pour une application lancée sur le FlexWindow.
+8. En dernier recours seulement, tester **Main screen mirroring** en acceptant explicitement la capture d'écran.
+
+Voir aussi [l'analyse technique de Lib Launcher](LIB-LAUNCHER-TECHNICAL-REVIEW.md).
 
 Références :
 - [Lib Launcher — site officiel et fonctions](https://libratech-lab.com/en/liblauncher/)
