@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xanaos_android_apps">Applications Android</string>
+    <string name="xanaos_android_apps_subtitle">Applications installées sur ce téléphone</string>
+    <string name="xanaos_android_apps_search">Rechercher une application</string>
+    <string name="xanaos_android_apps_desktop">Retour au bureau XanaOS</string>
+    <string name="xanaos_android_apps_count">%1$d application(s)</string>
+    <string name="xanaos_android_apps_unavailable">Impossible d’ouvrir %1$s.</string>
+</resources>
