@@ -1,38 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <!-- Pinned Kukui/Krane device tree snapshot used for the initial XanaOS port. -->
-  <project path="device/google/kukui"
+  <!-- Keep the upstream device project separate: its patches script links its
+       device/google/kukui subtree into the actual LineageOS source tree. -->
+  <project path="vendor/xana/upstream-kukui"
            name="alpha-liu-01/android_device_google_kukui"
            remote="github"
            revision="815516f7deb81f0694cc34e4fd8e836bbd19a5c3" />
 
-  <!-- Dependencies listed by the pinned Kukui device repository. -->
-  <project path="device/mainline/common"
-           name="LineageOS/android_device_mainline_common"
-           remote="github"
-           revision="lineage-23.2" />
-  <project path="hardware/mainline/common"
-           name="LineageOS/android_hardware_mainline_common"
-           remote="github"
-           revision="lineage-23.2" />
-  <project path="external/linux-firmware-mainline"
-           name="LineageOS/android_external_linux-firmware-mainline"
-           remote="github"
-           revision="lineage-23.2" />
-  <project path="external/minigbm-upstream"
-           name="LineageOS/android_external_minigbm-upstream"
-           remote="github"
-           revision="lineage-23.2" />
-  <project path="external/mesa"
-           name="LineageOS/android_external_mesa"
-           remote="github"
-           revision="lineage-23.2" />
-  <project path="prebuilts/mesa-build-dep"
-           name="LineageOS/android_prebuilts_mesa-build-dep"
-           remote="github"
-           revision="lineage-23.2" />
-
-  <!-- This private repository must be accessible to the machine running repo sync. -->
+  <!-- Private XanaOS integration modules. Authenticate before repo sync. -->
   <project path="vendor/xana/pocketnt"
            name="Yoyote84/XanaOS"
            remote="github"
