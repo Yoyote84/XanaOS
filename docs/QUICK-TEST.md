@@ -86,7 +86,10 @@ non-destructive test; the eMMC installer can replace or repartition the internal
 After Android 16 has booted from USB:
 
 1. Open the Android browser and download the official
-   [PocketNT 0.3.1 APK](https://github.com/everettjf/PocketNT/releases/download/v0.3.1/PocketNT-0.3.1.apk).
+   [PocketNT 0.3.1 APK](https://github.com/everettjf/PocketNT/releases/download/v0.3.1/PocketNT-0.3.1.apk). The
+   expected SHA-256, also checked by this repository's fetch script, is:
+
+   `28aeab8a30e9c9ba6a70acf99d901b37c48753729af05cb7f104d1a99f62ce23`.
 2. Open the downloaded APK. Permit that browser to install apps when Android asks.
 3. Start PocketNT and record the first compatibility result. The application is installed
    as a normal user app for this test; it is not preinstalled in the system partition.
