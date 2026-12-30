@@ -57,8 +57,8 @@ def main() -> None:
         raise SystemExit("Les libellés du catalogue Android n'ont pas été ajoutés.")
     if "R.string.xanaos_android_apps" not in main_activity:
         raise SystemExit("Le menu PocketNT ne donne pas accès au catalogue Android.")
-    if "queryIntentActivities" not in android_apps or "Intent.CATEGORY_LAUNCHER" not in android_apps:
-        raise SystemExit("Le catalogue Android ne récupère pas les activités lançables.")
+    if "queryIntentActivities(launcher, 0)" not in android_apps or "Intent.CATEGORY_LAUNCHER" not in android_apps:
+        raise SystemExit("Le catalogue Android ne récupère pas toutes les activités lançables.")
     if "QUERY_ALL_PACKAGES" in manifest:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
 
