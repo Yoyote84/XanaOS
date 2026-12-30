@@ -99,7 +99,7 @@ def main() -> None:
         output = os.environ.get("GITHUB_OUTPUT")
         if output:
             with open(output, "a", encoding="utf-8") as stream:
-                stream.write("changed=false\\n")
+                stream.write("changed=false\n")
         return
 
     old_version = data["xanaos_version"]
@@ -116,7 +116,7 @@ def main() -> None:
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as stream:
-            stream.write("changed=true\\n")
+            stream.write("changed=true\n")
 
 
 if __name__ == "__main__":
