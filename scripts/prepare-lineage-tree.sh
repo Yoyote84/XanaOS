@@ -9,32 +9,37 @@ fi
 ANDROID_ROOT="$(cd -- "$1" && pwd)"
 XANA_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCAL_MANIFEST_DIR="${ANDROID_ROOT}/.repo/local_manifests"
-SOURCE_MANIFEST="${XANA_ROOT}/manifests/xanaos.xml"
-TARGET_MANIFEST="${LOCAL_MANIFEST_DIR}/xanaos.xml"
 
 if [[ ! -d "${ANDROID_ROOT}/.repo" ]]; then
     echo "ERROR: ${ANDROID_ROOT} is not an initialized Repo source tree (.repo is missing)." >&2
     exit 1
 fi
 
-if [[ ! -s "${SOURCE_MANIFEST}" ]]; then
-    echo "ERROR: XanaOS manifest not found: ${SOURCE_MANIFEST}" >&2
-    exit 1
-fi
+install_manifest() {
+    local source="$1"
+    local target="$2"
+    if [[ ! -s "${source}" ]]; then
+        echo "ERROR: manifest not found: ${source}" >&2
+        exit 1
+    fi
+    if [[ -f "${target}" ]] && ! cmp -s -- "${source}" "${target}"; then
+        echo "ERROR: a different ${target} already exists." >&2
+        echo "Back it up or reconcile it before retrying; it was not overwritten." >&2
+        exit 1
+    fi
+    install -m 0644 -- "${source}" "${target}"
+}
 
 mkdir -p -- "${LOCAL_MANIFEST_DIR}"
-if [[ -f "${TARGET_MANIFEST}" ]] && ! cmp -s -- "${SOURCE_MANIFEST}" "${TARGET_MANIFEST}"; then
-    echo "ERROR: a different ${TARGET_MANIFEST} already exists." >&2
-    echo "Back it up or remove it deliberately before retrying." >&2
-    exit 1
-fi
+install_manifest "${XANA_ROOT}/manifests/xanaos.xml" "${LOCAL_MANIFEST_DIR}/xanaos.xml"
+install_manifest "${XANA_ROOT}/manifests/kukui.xml" "${LOCAL_MANIFEST_DIR}/kukui.xml"
 
-install -m 0644 -- "${SOURCE_MANIFEST}" "${TARGET_MANIFEST}"
-echo "Installed XanaOS Repo manifest:"
-echo "  ${TARGET_MANIFEST}"
+echo "Installed XanaOS and Kukui Repo manifests:"
+echo "  ${LOCAL_MANIFEST_DIR}/xanaos.xml"
+echo "  ${LOCAL_MANIFEST_DIR}/kukui.xml"
 echo
-echo "Next steps:"
+echo "Next steps from the LineageOS source root:"
 echo "  1. Authenticate Git access to the private Yoyote84/XanaOS repository."
-echo "  2. From the Android source root, run: repo sync"
-echo "  3. Run: bash vendor/xana/pocketnt/scripts/fetch-pocketnt-apk.sh"
-echo "  4. Run: bash vendor/xana/pocketnt/scripts/integrate-kukui.sh \"${ANDROID_ROOT}\""
+echo "  2. Run: repo sync"
+echo "  3. Run: bash vendor/xana/upstream-kukui/patches/apply-patches.sh \"${ANDROID_ROOT}\""
+echo "  4. Run: bash vendor/xana/pocketnt/scripts/build-android-system.sh \"${ANDROID_ROOT}\""
