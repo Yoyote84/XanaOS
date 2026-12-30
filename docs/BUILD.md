@@ -59,4 +59,4 @@ Sans les secrets, le workflow fabrique seulement un artefact CI de test avec une
 
 ## Mises à jour en application
 
-Le contrôle intégré vérifie les releases de Yoyote84/XanaOS. L’installation reste confirmée par Android. Une application ordinaire ne peut pas installer silencieusement une nouvelle APK sans privilèges système ou mécanisme administré par l’entreprise.
+Le contrôle intégré vérifie les releases de Yoyote84/XanaOS. Comme le dépôt est actuellement privé, les appareils ne pourront pas consulter ces releases anonymement : il faudra soit rendre le flux de releases public, soit publier un manifeste APK public (par exemple sur un hébergement HTTPS/CDN) et rediriger le contrôle vers ce flux. Ne jamais embarquer de jeton GitHub privé dans l’APK. L’installation reste confirmée par Android. Une application ordinaire ne peut pas installer silencieusement une nouvelle APK sans privilèges système ou mécanisme administré par l’entreprise.
