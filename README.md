@@ -62,15 +62,15 @@ host. GitHub Actions currently validates the integration; it does not compile a 
    repo sync
    ```
 
-4. Fetch the official APK and attach it to the Kukui product:
+4. From the **LineageOS source root**, fetch the official APK and attach it to the Kukui
+   product. Do not change directory before running these commands:
 
    ```bash
-   cd vendor/xana/pocketnt
-   bash scripts/fetch-pocketnt-apk.sh
-   bash scripts/integrate-kukui.sh "$ANDROID_BUILD_TOP"
+   bash vendor/xana/pocketnt/scripts/fetch-pocketnt-apk.sh
+   bash vendor/xana/pocketnt/scripts/integrate-kukui.sh "$PWD"
    ```
 
-5. Build the Android system components:
+5. Still from the source root, build the Android system components:
 
    ```bash
    source build/envsetup.sh
