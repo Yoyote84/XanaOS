@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <!-- Krane/Kukui device support for the Lenovo IdeaPad Duet MT8183. -->
+  <!-- Pinned Kukui/Krane device tree snapshot used for the initial XanaOS port. -->
   <project path="device/google/kukui"
            name="alpha-liu-01/android_device_google_kukui"
            remote="github"
-           revision="main" />
+           revision="815516f7deb81f0694cc34e4fd8e836bbd19a5c3" />
 
-  <!-- Dependencies listed by the Kukui device repository. -->
+  <!-- Dependencies listed by the pinned Kukui device repository. -->
   <project path="device/mainline/common"
            name="LineageOS/android_device_mainline_common"
            remote="github"
