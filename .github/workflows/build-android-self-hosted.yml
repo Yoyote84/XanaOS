@@ -1,0 +1,51 @@
+name: Build Android system (self-hosted x86_64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      android_build_root:
+        description: Absolute path to the prepared LineageOS 23.2 source tree on the self-hosted builder
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xanaos-android-system-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, xanaos-android-builder]
+    timeout-minutes: 720
+    steps:
+      - name: Validate the persistent LineageOS source tree and builder
+        env:
+          ANDROID_BUILD_ROOT: ${{ inputs.android_build_root }}
+        run: |
+          set -Eeuo pipefail
+          cd "$ANDROID_BUILD_ROOT"
+          test -d .repo
+          test -f build/envsetup.sh
+          test -d vendor/xana/pocketnt/.git
+          test -f vendor/xana/upstream-kukui/patches/apply-patches.sh
+          bash vendor/xana/pocketnt/scripts/check-build-host.sh "$ANDROID_BUILD_ROOT"
+
+      - name: Update XanaOS integration to the selected workflow revision
+        env:
+          ANDROID_BUILD_ROOT: ${{ inputs.android_build_root }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          XANA_REPO="$ANDROID_BUILD_ROOT/vendor/xana/pocketnt"
+          git -C "$XANA_REPO" fetch --no-tags             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"             "$GITHUB_REF"
+          git -C "$XANA_REPO" checkout --detach FETCH_HEAD
+
+      - name: Build LineageOS Android system for Krane
+        env:
+          ANDROID_BUILD_ROOT: ${{ inputs.android_build_root }}
+          JOBS: "16"
+        run: |
+          set -Eeuo pipefail
+          bash "$ANDROID_BUILD_ROOT/vendor/xana/pocketnt/scripts/build-android-system.sh"             "$ANDROID_BUILD_ROOT"
