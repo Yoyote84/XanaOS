@@ -64,19 +64,19 @@ def patch_manifest(source: Path, config: dict) -> None:
         '            <category android:name="android.intent.category.LAUNCHER" />\n'
         '        </intent>\n'
     )
-    queries_open = re.search(r"<queries(?:\\s[^>]*)?>", text)
+    queries_open = re.search(r"<queries(?:\s[^>]*)?>", text)
     if queries_open:
         queries_end = text.find("</queries>", queries_open.end())
         if queries_end < 0:
             raise SystemExit("Section Android <queries> mal formée.")
         queries_body = text[queries_open.end():queries_end]
         if 'android.intent.action.MAIN' not in queries_body or 'android.intent.category.LAUNCHER' not in queries_body:
-            text = text[:queries_open.end()] + "\\n" + query_intent + text[queries_open.end():]
+            text = text[:queries_open.end()] + "\n" + query_intent + text[queries_open.end():]
     else:
         text = require_replace(
             text,
             "    <application",
-            "    <queries>\\n" + query_intent + "    </queries>\\n\\n    <application",
+            "    <queries>\n" + query_intent + "    </queries>\n\n    <application",
             "visibilité limitée aux applications Android lançables",
         )
     if 'android:name=".AndroidAppsActivity"' not in text:
