@@ -175,7 +175,7 @@ public final class AndroidAppsActivity extends Activity {
         PackageManager pm = getPackageManager();
         Intent launcher = new Intent(Intent.ACTION_MAIN);
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> matches = pm.queryIntentActivities(launcher, PackageManager.MATCH_DEFAULT_ONLY);
+        List<ResolveInfo> matches = pm.queryIntentActivities(launcher, 0);
         Set<String> seen = new HashSet<>();
         for (ResolveInfo match : matches) {
             if (match.activityInfo == null) continue;
