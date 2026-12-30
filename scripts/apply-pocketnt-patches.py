@@ -13,9 +13,17 @@ APP_ID = "com.xanaos.launcher"
 
 
 def require_replace(text: str, old: str, new: str, label: str) -> str:
-    if old not in text:
-        raise SystemExit(f"Patch impossible : motif absent ({label})")
-    return text.replace(old, new, 1)
+    """Apply one replacement, or accept a source already patched by XanaOS."""
+    if old in text:
+        return text.replace(old, new, 1)
+    if new and new in text:
+        return text
+    raise SystemExit(f"Patch impossible : motif absent ({label})")
+
+
+def remove_if_present(text: str, block: str) -> str:
+    """Remove an upstream-only block; absence means a previous pass removed it."""
+    return text.replace(block, "", 1) if block in text else text
 
 
 def version_code(version: str) -> int:
@@ -142,17 +150,13 @@ def patch_java(source: Path) -> None:
 
     help_path = base / "Help.java"
     help_text = help_path.read_text(encoding="utf-8")
-    help_text = require_replace(
+    help_text = remove_if_present(
         help_text,
-        '    private static final String DISCORD = "https://discord.gg/GJquA7AbEs";\n    private static final String TELEGRAM = "https://t.me/pocketnt";\n',
-        "",
-        "liens de communauté amont",
+        '    private static final String DISCORD = "https://discord.gg/GJquA7AbEs";\\n    private static final String TELEGRAM = "https://t.me/pocketnt";\\n',
     )
-    help_text = require_replace(
+    help_text = remove_if_present(
         help_text,
-        '        names.add(a.getString(R.string.help_discord));\n        does.add(() -> open(a, DISCORD));\n        names.add(a.getString(R.string.help_telegram));\n        does.add(() -> open(a, TELEGRAM));\n',
-        "",
-        "entrées de communauté amont",
+        '        names.add(a.getString(R.string.help_discord));\\n        does.add(() -> open(a, DISCORD));\\n        names.add(a.getString(R.string.help_telegram));\\n        does.add(() -> open(a, TELEGRAM));\\n',
     )
     help_path.write_text(help_text, encoding="utf-8")
 
