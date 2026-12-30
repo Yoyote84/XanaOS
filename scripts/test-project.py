@@ -22,7 +22,7 @@ def main() -> None:
     assert (ROOT / ".github/workflows/upstream-update.yml").is_file()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Galaxy Z Flip6" in readme
-    assert "launcher Android principal" in readme
+    assert "application d’accueil par défaut" in readme
     assert "Chromebook" not in readme
     assert "LineageOS" not in readme
     for path in (ROOT / ".github/workflows").glob("*.yml"):
