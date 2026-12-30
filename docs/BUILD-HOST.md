@@ -25,7 +25,7 @@ Use a remote or separate Linux x86-64 machine with:
 | Item | Baseline |
 | --- | --- |
 | Operating system | Ubuntu 24.04 LTS 64-bit |
-| CPU | 8 cores minimum; 16 or more preferred |
+| CPU | 8 cores recommended; 16 or more preferred |
 | RAM | 64 GiB minimum |
 | Free storage | 400 GiB minimum on the source/build filesystem |
 | Storage type | SSD/NVMe strongly recommended |
@@ -51,22 +51,25 @@ sudo apt-get install -y \
   libssl-dev libelf-dev dwarves device-tree-compiler
 ```
 
-Install the official [Repo launcher](https://source.android.com/docs/setup/download) and check it with `repo version`. The user running Repo must have Git access to the private XanaOS repository before syncing.
+Install the official [Repo launcher](https://source.android.com/docs/setup/download) and check it with `repo version`. Install GitHub CLI and authenticate the account that can read the private XanaOS repository; run `gh auth setup-git` so Repo can fetch that private project.
 
-## Prepare the LineageOS source tree
+## Initialize and prepare LineageOS 23.2
 
-Initialize a clean LineageOS 23.2 tree using the upstream LineageOS instructions. Clone this private XanaOS repository on the builder, then from the LineageOS source root install both local manifests:
+On the x86-64 builder:
 
 ```bash
+mkdir -p /build/lineage-23.2
+cd /build/lineage-23.2
+repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs --no-clone-bundle
 git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /opt/XanaOS
 bash /opt/XanaOS/scripts/prepare-lineage-tree.sh "$PWD"
 repo sync -c -j8
 ```
 
-The manifest checks out:
+The two local manifests install:
 - upstream Kukui device sources at `vendor/xana/upstream-kukui`;
 - XanaOS PocketNT integration at `vendor/xana/pocketnt`;
-- the six extra LineageOS projects from the upstream Kukui `kukui.xml` manifest.
+- the six additional LineageOS projects used by the upstream Kukui tree.
 
 The upstream device project must stay in its own directory. Its `patches/apply-patches.sh` script links the nested `device/google/kukui` tree into LineageOS and applies the required Android patches. Cloning the whole upstream repository directly into `device/google/kukui` is incorrect.
 
@@ -85,7 +88,7 @@ The script:
 4. adds the PocketNT product module without editing the upstream symlinked source file;
 5. builds `superimage`, `kukui-keep`, `kukui-keep-emmc`, and `kukui-menu`.
 
-The number of parallel jobs can be set with `JOBS=16` before invoking the script.
+The number of parallel jobs can be set with `JOBS=16` before invoking the script. Otherwise it chooses a conservative value based on available RAM and CPU cores.
 
 ## The Android build is not the complete USB image
 
@@ -101,13 +104,15 @@ Follow the pinned [upstream Kukui build guide](https://github.com/alpha-liu-01/a
 
 ## Launch the build from GitHub
 
-1. On the x86-64 Linux builder, add a self-hosted runner to the private `Yoyote84/XanaOS` repository: **Settings → Actions → Runners → New self-hosted runner**.
-2. Select Linux x64 and register it with the extra label `xanaos-android-builder`.
+1. On the x86-64 Linux builder, open **Yoyote84/XanaOS → Settings → Actions → Runners → New self-hosted runner**.
+2. Select Linux x64 and register the runner with the extra label `xanaos-android-builder`.
 3. Keep the LineageOS source tree on persistent storage on that same machine and complete the manifest setup and first `repo sync`.
 4. In GitHub Actions, choose **Build Android system (self-hosted x86_64)**, select `Run workflow`, and enter the absolute source-tree path on the runner.
 
-The workflow is manual so it cannot unexpectedly consume hours of compute. A self-hosted runner executes repository workflows on the machine where it is registered: register it only on a trusted machine and do not expose its label to untrusted pull requests.
+The workflow updates only the XanaOS checkout using its short-lived GitHub Actions token, then invokes the build script. The other LineageOS and upstream Kukui projects must already be synced. The workflow is manual so it cannot unexpectedly consume hours of compute.
+
+A self-hosted runner executes repository workflows on the machine where it is registered: register it only on a trusted machine and do not expose its label to untrusted pull requests.
 
 ## If no x86-64 build machine is available yet
 
-Do not try to build the full Android tree on the Duet. The quickest hardware test is to boot the existing upstream LineageOS 23.2 USB release for Krane and install the official PocketNT APK as a normal Android app. See [QUICK-TEST.md](QUICK-TEST.md). That tests PocketNT on the real device without waiting for a custom ROM build; it does not preinstall PocketNT into the system image.
+Do not try to build the full Android tree on the Duet. The quickest hardware test is to boot the existing upstream LineageOS 23.2 USB release for Krane and install the official PocketNT APK as a normal Android app. See [QUICK-TEST.md](QUICK-TEST.md). That tests PocketNT on the real device without a custom ROM build; it does not preinstall PocketNT into the system image.
