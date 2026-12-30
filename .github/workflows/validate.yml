@@ -22,24 +22,38 @@ jobs:
           bash -n scripts/prepare-lineage-tree.sh
           bash -n scripts/integrate-kukui.sh
           bash -n scripts/diagnose-device.sh
+          bash -n scripts/check-build-host.sh
+          bash -n scripts/build-android-system.sh
 
-      - name: Check manifest and Android module wiring
+      - name: Check Repo manifests and Android module wiring
         run: |
           python3 - <<'PY'
           import pathlib
           import xml.etree.ElementTree as ET
 
-          root = ET.parse("manifests/xanaos.xml").getroot()
-          assert root.tag == "manifest", root.tag
-          projects = root.findall("project")
-          expected = {
-              "device/google/kukui",
+          xana = ET.parse("manifests/xanaos.xml").getroot()
+          assert xana.tag == "manifest", xana.tag
+          projects = xana.findall("project")
+          by_path = {p.get("path"): p for p in projects}
+          assert set(by_path) == {
+              "vendor/xana/upstream-kukui",
               "vendor/xana/pocketnt",
-          }
-          paths = {p.get("path") for p in projects}
-          assert expected <= paths, (expected, paths)
-          kukui = next(p for p in projects if p.get("path") == "device/google/kukui")
-          assert kukui.get("revision") == "815516f7deb81f0694cc34e4fd8e836bbd19a5c3"
+          }, set(by_path)
+          upstream = by_path["vendor/xana/upstream-kukui"]
+          assert upstream.get("revision") == "815516f7deb81f0694cc34e4fd8e836bbd19a5c3"
+          assert upstream.get("name") == "alpha-liu-01/android_device_google_kukui"
+          assert by_path["vendor/xana/pocketnt"].get("name") == "Yoyote84/XanaOS"
+
+          kukui = ET.parse("manifests/kukui.xml").getroot()
+          kukui_paths = {p.get("path") for p in kukui.findall("project")}
+          assert kukui_paths == {
+              "device/mainline/common",
+              "hardware/mainline/common",
+              "external/linux-firmware-mainline",
+              "external/minigbm-upstream",
+              "external/mesa",
+              "prebuilts/mesa-build-dep",
+          }, kukui_paths
 
           bp = pathlib.Path("Android.bp").read_text()
           cfg = pathlib.Path("config.mk").read_text()
@@ -47,7 +61,7 @@ jobs:
           assert 'apk: "prebuilts/PocketNT-0.3.1.apk"' in bp
           assert "presigned: true" in bp
           assert "PocketNT" in cfg
-          print(f"Validated {len(projects)} Repo projects, pinned Kukui revision, and PocketNT Soong wiring.")
+          print("Validated the separated upstream device checkout, six Kukui dependencies, and PocketNT Soong wiring.")
           PY
 
       - name: Test LineageOS manifest preparation helper
@@ -58,20 +72,35 @@ jobs:
           bash scripts/prepare-lineage-tree.sh "$tmp/android"
           bash scripts/prepare-lineage-tree.sh "$tmp/android"
           cmp manifests/xanaos.xml "$tmp/android/.repo/local_manifests/xanaos.xml"
+          cmp manifests/kukui.xml "$tmp/android/.repo/local_manifests/kukui.xml"
 
-      - name: Test Kukui integration helper is idempotent
+      - name: Test Kukui integration helper is idempotent and preserves upstream source
         run: |
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           mkdir -p "$tmp/device/google/kukui"
-          printf '# Kukui test device\n' > "$tmp/device/google/kukui/device.mk"
+          mkdir -p "$tmp/vendor/xana/upstream-kukui/device/google/kukui"
+          printf '# Original upstream Kukui device product\n' > "$tmp/vendor/xana/upstream-kukui/device/google/kukui/device.mk"
+          ln -s "$tmp/vendor/xana/upstream-kukui/device/google/kukui/device.mk" "$tmp/device/google/kukui/device.mk"
 
           bash scripts/integrate-kukui.sh "$tmp"
           bash scripts/integrate-kukui.sh "$tmp"
 
+          test ! -L "$tmp/device/google/kukui/device.mk"
           count="$(grep -Fxc '$(call inherit-product, vendor/xana/pocketnt/config.mk)' "$tmp/device/google/kukui/device.mk")"
           test "$count" -eq 1
           grep -Fq 'XanaOS: preinstall the upstream PocketNT Android application.' "$tmp/device/google/kukui/device.mk"
+          ! grep -Fq 'vendor/xana/pocketnt/config.mk' "$tmp/vendor/xana/upstream-kukui/device/google/kukui/device.mk"
+
+      - name: Confirm standard hosted runners are rejected as full Android builders
+        run: |
+          if bash scripts/check-build-host.sh "$PWD"; then
+            echo "The standard hosted runner unexpectedly met the full Android build baseline." >&2
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 10
+          fi
 
       - name: Test ADB diagnostic script with a mocked Krane device
         run: |
