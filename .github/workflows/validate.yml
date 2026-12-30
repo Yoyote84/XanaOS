@@ -19,7 +19,9 @@ jobs:
       - name: Check shell scripts
         run: |
           bash -n scripts/fetch-pocketnt-apk.sh
+          bash -n scripts/prepare-lineage-tree.sh
           bash -n scripts/integrate-kukui.sh
+          bash -n scripts/diagnose-device.sh
 
       - name: Check manifest and Android module wiring
         run: |
@@ -36,6 +38,8 @@ jobs:
           }
           paths = {p.get("path") for p in projects}
           assert expected <= paths, (expected, paths)
+          kukui = next(p for p in projects if p.get("path") == "device/google/kukui")
+          assert kukui.get("revision") == "815516f7deb81f0694cc34e4fd8e836bbd19a5c3"
 
           bp = pathlib.Path("Android.bp").read_text()
           cfg = pathlib.Path("config.mk").read_text()
@@ -43,12 +47,22 @@ jobs:
           assert 'apk: "prebuilts/PocketNT-0.3.1.apk"' in bp
           assert "presigned: true" in bp
           assert "PocketNT" in cfg
-          print(f"Validated {len(projects)} Repo projects and PocketNT Soong wiring.")
+          print(f"Validated {len(projects)} Repo projects, pinned Kukui revision, and PocketNT Soong wiring.")
           PY
+
+      - name: Test LineageOS manifest preparation helper
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/android/.repo"
+          bash scripts/prepare-lineage-tree.sh "$tmp/android"
+          bash scripts/prepare-lineage-tree.sh "$tmp/android"
+          cmp manifests/xanaos.xml "$tmp/android/.repo/local_manifests/xanaos.xml"
 
       - name: Test Kukui integration helper is idempotent
         run: |
           tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
           mkdir -p "$tmp/device/google/kukui"
           printf '# Kukui test device\n' > "$tmp/device/google/kukui/device.mk"
 
@@ -58,11 +72,11 @@ jobs:
           count="$(grep -Fxc '$(call inherit-product, vendor/xana/pocketnt/config.mk)' "$tmp/device/google/kukui/device.mk")"
           test "$count" -eq 1
           grep -Fq 'XanaOS: preinstall the upstream PocketNT Android application.' "$tmp/device/google/kukui/device.mk"
-          rm -rf "$tmp"
 
       - name: Download and verify official PocketNT APK at the Soong input path
         run: |
           bash scripts/fetch-pocketnt-apk.sh
           test -s prebuilts/PocketNT-0.3.1.apk
+          git check-ignore -q prebuilts/PocketNT-0.3.1.apk
           unzip -t prebuilts/PocketNT-0.3.1.apk
           unzip -l prebuilts/PocketNT-0.3.1.apk | grep -F "lib/arm64-v8a/libpocketnt.so"
