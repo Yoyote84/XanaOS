@@ -21,20 +21,48 @@ jobs:
           bash -n scripts/fetch-pocketnt-apk.sh
           bash -n scripts/integrate-kukui.sh
 
-      - name: Check manifest XML
+      - name: Check manifest and Android module wiring
         run: |
           python3 - <<'PY'
+          import pathlib
           import xml.etree.ElementTree as ET
+
           root = ET.parse("manifests/xanaos.xml").getroot()
           assert root.tag == "manifest", root.tag
           projects = root.findall("project")
-          assert any(p.get("path") == "device/google/kukui" for p in projects)
-          assert any(p.get("path") == "vendor/xana/pocketnt" for p in projects)
-          print(f"Validated {len(projects)} Repo projects.")
+          expected = {
+              "device/google/kukui",
+              "vendor/xana/pocketnt",
+          }
+          paths = {p.get("path") for p in projects}
+          assert expected <= paths, (expected, paths)
+
+          bp = pathlib.Path("Android.bp").read_text()
+          cfg = pathlib.Path("config.mk").read_text()
+          assert 'name: "PocketNT"' in bp
+          assert 'apk: "prebuilts/PocketNT-0.3.1.apk"' in bp
+          assert "presigned: true" in bp
+          assert "PocketNT" in cfg
+          print(f"Validated {len(projects)} Repo projects and PocketNT Soong wiring.")
           PY
 
-      - name: Download and verify official PocketNT APK
+      - name: Test Kukui integration helper is idempotent
         run: |
-          bash scripts/fetch-pocketnt-apk.sh "$RUNNER_TEMP/PocketNT-0.3.1.apk"
-          unzip -t "$RUNNER_TEMP/PocketNT-0.3.1.apk"
-          unzip -l "$RUNNER_TEMP/PocketNT-0.3.1.apk" | grep -F "lib/arm64-v8a/libpocketnt.so"
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/device/google/kukui"
+          printf '# Kukui test device\n' > "$tmp/device/google/kukui/device.mk"
+
+          bash scripts/integrate-kukui.sh "$tmp"
+          bash scripts/integrate-kukui.sh "$tmp"
+
+          count="$(grep -Fxc '$(call inherit-product, vendor/xana/pocketnt/config.mk)' "$tmp/device/google/kukui/device.mk")"
+          test "$count" -eq 1
+          grep -Fq 'XanaOS: preinstall the upstream PocketNT Android application.' "$tmp/device/google/kukui/device.mk"
+          rm -rf "$tmp"
+
+      - name: Download and verify official PocketNT APK at the Soong input path
+        run: |
+          bash scripts/fetch-pocketnt-apk.sh
+          test -s prebuilts/PocketNT-0.3.1.apk
+          unzip -t prebuilts/PocketNT-0.3.1.apk
+          unzip -l prebuilts/PocketNT-0.3.1.apk | grep -F "lib/arm64-v8a/libpocketnt.so"
