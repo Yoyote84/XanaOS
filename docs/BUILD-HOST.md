@@ -9,9 +9,9 @@ The Lenovo IdeaPad Duet is supported as the **device being built for**:
 
 That does not make the Duet a suitable machine for compiling this Android source tree. The build host runs the compilers and build tools; it can be a separate Linux workstation or remote server. It does not determine the architecture of the resulting ROM.
 
-The current base is LineageOS 23.2 / Android 16. The normal AOSP build requirements call for a 64-bit x86 Linux workstation, 64 GiB RAM and 400 GiB free disk space. The Kukui port's own build notes confirm LineageOS 23.2 and that the Android tree and Linux kernel are built separately.
+The current base is LineageOS 23.2 / Android 16. The normal AOSP build requirements call for a 64-bit x86 Linux workstation, 64 GB RAM and 400 GB free disk space. The Kukui port's own build notes confirm LineageOS 23.2 and that the Android tree and Linux kernel are built separately.
 
-LineageOS 23.2 does not provide the native `linux-arm64` host toolchain set needed to simply move this build to the Duet's ARM64 Linux environment. Newer AOSP work on ARM64 build hosts belongs to a later Android development branch; it is not a switch that can be applied to this Android 16 device tree without porting the build system and prebuilts.
+LineageOS 23.2 does not provide the native `linux-arm64` host toolchain set needed to simply move this build to the Duet's ARM64 Linux environment. Newer AOSP work on ARM64 build hosts belongs to later Android development branches; it is not a switch that can be applied to this Android 16 device tree without porting the build system and prebuilts.
 
 Sources:
 - [AOSP build requirements](https://source.android.com/docs/setup/start/requirements)
@@ -24,10 +24,10 @@ Use a remote or separate Linux x86-64 machine with:
 
 | Item | Baseline |
 | --- | --- |
-| Operating system | Ubuntu 24.04 LTS 64-bit |
+| Operating system | Ubuntu 22.04 or 24.04 LTS 64-bit |
 | CPU | 8 cores recommended; 16 or more preferred |
-| RAM | 64 GiB minimum |
-| Free storage | 400 GiB minimum on the source/build filesystem |
+| RAM | 64 GB minimum |
+| Free storage | 400 GB minimum on the source/build filesystem |
 | Storage type | SSD/NVMe strongly recommended |
 | Network | Stable broadband; the initial source checkout is large |
 
@@ -35,33 +35,38 @@ The RAM and disk figures follow the AOSP workstation requirements. A smaller hos
 
 The Lenovo Duet's ARM64 Linux container is not made compatible by installing Ubuntu, Debian, Arch or Gentoo on it: those distributions still run on the same MT8183 ARM64 CPU and the device still has 4 GiB RAM. Do not spend time trying to turn it into an x86-64 machine with QEMU for this full build.
 
-Standard GitHub-hosted runners are also unsuitable for the complete source build: their normal VM images provide much less RAM and only a small amount of local SSD. This repository therefore includes an optional **self-hosted GitHub Actions runner** workflow. It runs the build on your own x86-64 builder while you can launch it from GitHub using the Chromebook.
+Standard GitHub-hosted runners for private repositories have 2 CPUs, 8 GB RAM and 14 GB SSD, so they cannot host this full source/build tree. This repository includes a self-hosted GitHub Actions workflow for a persistent x86-64 builder; you can control it from GitHub on the Chromebook.
 
-## Install build dependencies on the Linux x86-64 builder
+## Prepare the remote Ubuntu host automatically
 
-On Ubuntu 24.04:
+Clone XanaOS on the remote x86-64 server, create the build directory, then run the preparation script:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y \
-  git git-lfs gnupg flex bison build-essential zip curl rsync \
-  zlib1g-dev libc6-dev-i386 x11proto-core-dev libx11-dev \
-  lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip \
-  fontconfig python3 python3-pip bc cpio libncurses-dev \
-  libssl-dev libelf-dev dwarves device-tree-compiler
+git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /opt/XanaOS
+mkdir -p /build/lineage-23.2
+bash /opt/XanaOS/scripts/bootstrap-build-host.sh /build/lineage-23.2
 ```
 
-Install the official [Repo launcher](https://source.android.com/docs/setup/download) and check it with `repo version`. Install GitHub CLI and authenticate the account that can read the private XanaOS repository; run `gh auth setup-git` so Repo can fetch that private project.
+The script checks Linux, x86-64, glibc, RAM and free disk **before installing anything**. On a valid Ubuntu 22.04/24.04 host, it installs the AOSP and kernel build packages, Git LFS, GitHub CLI, and Google's official Repo launcher.
+
+If GitHub CLI is not already authenticated, run:
+
+```bash
+gh auth login --hostname github.com
+gh auth setup-git
+```
+
+This is necessary because XanaOS is a private repository and Repo must be able to fetch it.
+
+If the script reports an architecture or resource blocker, stop there. Installing more Linux packages cannot change the CPU architecture, add RAM, or create the required free disk space.
 
 ## Initialize and prepare LineageOS 23.2
 
 On the x86-64 builder:
 
 ```bash
-mkdir -p /build/lineage-23.2
 cd /build/lineage-23.2
 repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs --no-clone-bundle
-git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /opt/XanaOS
 bash /opt/XanaOS/scripts/prepare-lineage-tree.sh "$PWD"
 repo sync -c -j8
 ```
@@ -82,7 +87,7 @@ bash vendor/xana/pocketnt/scripts/build-android-system.sh "$PWD"
 ```
 
 The script:
-1. checks that the host is Linux x86-64 with 64 GiB RAM and 400 GiB free;
+1. checks that the host is Linux x86-64 with glibc 2.17 or newer, 64 GB RAM and 400 GB free;
 2. runs the upstream Kukui device-tree link and patch script;
 3. downloads and SHA-256 verifies the unmodified PocketNT APK;
 4. adds the PocketNT product module without editing the upstream symlinked source file;
