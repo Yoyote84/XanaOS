@@ -29,7 +29,7 @@ jobs:
           import json
           v = json.load(open("upstream/versions.json", encoding="utf-8"))
           print("xanaos_version=" + v["xanaos_version"])
-          print("pocketnt_tag=" + v["upstream"]["tag"])
+          print("pocketnt_tag=" + v["upstream"]["tag"])\n          print("pocketnt_commit=" + v["upstream"]["commit"])
           print("compile_sdk=" + str(v["android"]["compile_sdk"]))
           PY
 
@@ -62,10 +62,19 @@ jobs:
       - name: Checkout the exact upstream PocketNT release
         env:
           POCKETNT_TAG: ${{ steps.versions.outputs.pocketnt_tag }}
+          POCKETNT_COMMIT: ${{ steps.versions.outputs.pocketnt_commit }}
         run: |
-          git clone --depth 1 --branch "$POCKETNT_TAG" \
-            https://github.com/everettjf/PocketNT.git "$RUNNER_TEMP/PocketNT"
-          git -C "$RUNNER_TEMP/PocketNT" rev-parse HEAD
+          mkdir -p "$RUNNER_TEMP/PocketNT"
+          git -C "$RUNNER_TEMP/PocketNT" init
+          git -C "$RUNNER_TEMP/PocketNT" remote add origin https://github.com/everettjf/PocketNT.git
+          git -C "$RUNNER_TEMP/PocketNT" fetch --depth 1 origin "$POCKETNT_COMMIT"
+          git -C "$RUNNER_TEMP/PocketNT" checkout --detach FETCH_HEAD
+          ACTUAL_COMMIT="$(git -C "$RUNNER_TEMP/PocketNT" rev-parse HEAD)"
+          if [[ "$ACTUAL_COMMIT" != "$POCKETNT_COMMIT" ]]; then
+            echo "PocketNT commit mismatch for release $POCKETNT_TAG" >&2
+            exit 1
+          fi
+          echo "Building PocketNT $POCKETNT_TAG at $ACTUAL_COMMIT"
 
       - name: Validate XanaOS source and apply launcher modifications
         run: |
