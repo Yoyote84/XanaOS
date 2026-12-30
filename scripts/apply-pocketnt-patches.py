@@ -62,14 +62,14 @@ def patch_manifest(source: Path, config: dict) -> None:
         text = require_replace(
             text,
             "    <application",
-            '    <queries>\\n        <intent>\\n            <action android:name="android.intent.action.MAIN" />\\n            <category android:name="android.intent.category.LAUNCHER" />\\n        </intent>\\n    </queries>\\n\\n    <application',
+            '    <queries>\n        <intent>\n            <action android:name="android.intent.action.MAIN" />\n            <category android:name="android.intent.category.LAUNCHER" />\n        </intent>\n    </queries>\n\n    <application',
             "visibilité limitée aux applications Android lançables",
         )
     if 'android:name=".AndroidAppsActivity"' not in text:
         text = require_replace(
             text,
-            '        <activity\\n            android:name=".OldAndroid"',
-            '        <activity\\n            android:name=".AndroidAppsActivity"\\n            android:enabled="@bool/fits"\\n            android:exported="false"\\n            android:screenOrientation="fullSensor"\\n            android:resizeableActivity="true"\\n            android:theme="@style/Apps" />\\n        <activity\\n            android:name=".OldAndroid"',
+            '        <activity\n            android:name=".OldAndroid"',
+            '        <activity\n            android:name=".AndroidAppsActivity"\n            android:enabled="@bool/fits"\n            android:exported="false"\n            android:screenOrientation="fullSensor"\n            android:resizeableActivity="true"\n            android:theme="@style/Apps" />\n        <activity\n            android:name=".OldAndroid"',
             "catalogue des applications Android",
         )
     path.write_text(text, encoding="utf-8")
@@ -199,7 +199,7 @@ def patch_java(source: Path) -> None:
         main_text = require_replace(
             main_text,
             '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
-            android_apps_tile + '\\n' + '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
+            android_apps_tile + '\n' + '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
             "entrée Applications Android dans le menu PocketNT",
         )
     main_path.write_text(main_text, encoding="utf-8")
