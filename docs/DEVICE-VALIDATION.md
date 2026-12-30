@@ -2,6 +2,18 @@
 
 Run these checks while booted from the USB image, before installing anything to eMMC.
 
+## Automated checks
+
+From the LineageOS source root, with the tablet connected and ADB authorized:
+
+```bash
+bash vendor/xana/pocketnt/scripts/diagnose-device.sh
+```
+
+The script verifies the Android identity, PocketNT package path, memory page size, RAM,
+and data partition free space. It exits with an error when the page size is not 4096 bytes,
+because PocketNT 0.3.1 refuses to start on other page sizes.
+
 ## Identify the board and Android runtime
 
 ```bash
@@ -19,12 +31,18 @@ memory pages.
 
 ```bash
 adb shell pm path com.pocketnt.app
-adb shell monkey -p com.pocketnt.app 1
-adb logcat -d -s PocketNT
+adb shell dumpsys package com.pocketnt.app
 ```
 
-Expected package path should be under the system partition. Complete PocketNT's own Windows
-setup only after confirming sufficient free storage and a valid Windows 11 license.
+The package path should be under the system partition. Launch PocketNT manually from the
+launcher, grant only the permissions it requests and understands, and do not start Windows
+installation until storage is confirmed and a valid Windows 11 license is available.
+
+After launching, inspect:
+
+```bash
+adb logcat -d -s PocketNT
+```
 
 ## Check basic hardware after Android first boot
 
