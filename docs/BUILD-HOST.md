@@ -24,17 +24,13 @@ Then sync all projects:
 repo sync
 ```
 
-After synchronization, Repo checks out XanaOS at `vendor/xana/pocketnt`. Fetch the APK
-and add its product fragment:
+After synchronization, Repo checks out XanaOS at `vendor/xana/pocketnt`. Stay in the
+LineageOS source root and fetch the APK, then include its product fragment:
 
 ```bash
-cd vendor/xana/pocketnt
-bash scripts/fetch-pocketnt-apk.sh
-bash scripts/integrate-kukui.sh "$ANDROID_BUILD_TOP"
+bash vendor/xana/pocketnt/scripts/fetch-pocketnt-apk.sh
+bash vendor/xana/pocketnt/scripts/integrate-kukui.sh "$PWD"
 ```
-
-If `ANDROID_BUILD_TOP` is not set in the current shell, pass the absolute source-tree path
-instead.
 
 ## Build is more than `m superimage`
 
@@ -43,7 +39,16 @@ The upstream Kukui port documents a separate Linux 6.18.28 kernel/FIT build. A L
 requires the matching USB/eMMC kernel FITs, boot menu FIT, GRUB, and an 8 GiB raw
 `super.img`.
 
-Follow the exact steps in the upstream [Kukui build guide](https://github.com/alpha-liu-01/android_device_google_kukui/blob/main/docs/build.md)
+First build the Android system components from the source root:
+
+```bash
+source build/envsetup.sh
+lunch lineage_kukui-trunk_staging-userdebug
+m superimage kukui-keep kukui-keep-emmc kukui-menu
+```
+
+Then complete the separate kernel/FIT build and image assembly exactly as described in the
+upstream [Kukui build guide](https://github.com/alpha-liu-01/android_device_google_kukui/blob/main/docs/build.md)
 and [release packaging scripts](https://github.com/alpha-liu-01/android_device_google_kukui/tree/main/bringup/release).
 Do not mix kernel modules or FIT images from different kernel builds.
 
