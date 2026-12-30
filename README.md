@@ -1,6 +1,6 @@
-# XanaOS — launcher Windows pour Galaxy Z Flip6
+# XanaOS — environnement Windows PocketNT pour Galaxy Z Flip6
 
-XanaOS transforme le bureau Windows du moteur PocketNT en **écran d’accueil Android principal** pour le Samsung Galaxy Z Flip6 (SM-F741B).
+XanaOS fait du bureau Windows fourni par PocketNT l'interface d'accueil principale du Samsung Galaxy Z Flip6 (SM-F741B). Tu déverrouilles le téléphone et retrouves directement le bureau Windows, sans devoir ouvrir PocketNT manuellement.
 
 Ce dépôt est désormais consacré à ce seul projet :
 - application Android basée sur le code amont de PocketNT ;
@@ -9,18 +9,25 @@ Ce dépôt est désormais consacré à ce seul projet :
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
 - catalogue des applications Android lançables, accessible depuis le menu PocketNT ;
+- compatibilité de lancement sur le FlexWindow documentée via Good Lock / MultiStar ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
 - compilation et publication de l’APK XanaOS après validation.
 
 ## Ce que XanaOS est — et n’est pas
 
-XanaOS est une **application launcher Android**. Ce n’est pas une ROM, un firmware Samsung, un remplacement de One UI ou une modification du bootloader. Le téléphone conserve Android, One UI, Knox et les mises à jour OTA Samsung.
+XanaOS est une application Android qui démarre le bureau Windows de PocketNT comme écran d’accueil principal. Ce n’est pas une ROM, un firmware Samsung, un remplacement d’Android/One UI ou une modification du bootloader. Le téléphone conserve Android, One UI, Knox et les mises à jour OTA Samsung.
 
-Le bureau Windows devient l’accueil sur l’écran intérieur lorsque XanaOS est choisi comme application d’accueil par défaut. La disponibilité d’un launcher tiers sur l’écran de couverture FlexWindow dépend de l’implémentation Samsung : Android ne permet pas à une application ordinaire de remplacer à elle seule toute l’interface système de l’écran externe. Cette partie doit être vérifiée sur le téléphone réel.
+Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS est choisi comme application d’accueil par défaut. L’écran externe FlexWindow reste géré par Samsung : XanaOS peut y être lancé comme application avec Good Lock / MultiStar, mais ne peut pas remplacer l’accueil système externe. Voir [docs/FLIP6.md](docs/FLIP6.md) pour les étapes.
 
 ## Applications Android
 
 Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android** ouvre un catalogue des applications installées et lançables sur le téléphone. La recherche filtre les noms et les identifiants de paquet. Un appui lance l'application Android native ; elle apparaît au-dessus du bureau PocketNT et n'est pas transformée en programme Windows. Le bouton de retour au bureau revient à XanaOS. Le manifeste ne demande pas `QUERY_ALL_PACKAGES` : il ne rend visibles que les activités déclarées comme lanceurs Android. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
+
+## Écran externe FlexWindow
+
+Le Galaxy Z Flip6 peut lancer XanaOS sur son écran de couverture par le widget de lancement **Good Lock → MultiStar → I ♡ Galaxy Foldable → Launcher Widget**. Il faut ensuite ajouter le widget Good Lock Launcher dans **Paramètres → Écran externe → Widgets**. Samsung conserve l'écran d'accueil FlexWindow et décide quelles applications peuvent être lancées. La lisibilité et la continuité avec l'écran intérieur doivent être validées sur le téléphone réel.
+
+Voir [docs/FLIP6.md](docs/FLIP6.md).
 
 ## Appareil cible
 
@@ -80,7 +87,7 @@ Sans ces secrets, la CI produit un APK de test signé avec une clé temporaire e
 
 - PocketNT demande un téléphone ARM64, une version Android prise en charge, suffisamment d’espace libre et une licence Windows 11. Les besoins exacts sont ceux de la version amont épinglée.
 - Le moteur vérifie les propriétés mémoire et graphiques du téléphone au démarrage. La compatibilité du GPU Adreno et de la taille des pages mémoire doit être confirmée sur le SM-F741B réel.
-- Le launcher intérieur sera proposé par le sélecteur d’application d’accueil Android. L’écran externe Samsung est un cas distinct et n’est pas promis comme remplaçable.
+- Le launcher intérieur sera proposé par le sélecteur d’application d’accueil Android. L’écran externe Samsung est un cas distinct et n’est pas remplaçable par XanaOS.
 - Les mises à jour d’Android/One UI restent distribuées et installées par Samsung dans Paramètres → Mise à jour logicielle. XanaOS surveille les API Android et s’y adapte ; il ne remplace pas l’OTA Samsung.
 
 ## Licence et attribution
