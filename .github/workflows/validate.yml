@@ -1,0 +1,40 @@
+name: Validate XanaOS integration
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out XanaOS
+        uses: actions/checkout@v4
+
+      - name: Check shell scripts
+        run: |
+          bash -n scripts/fetch-pocketnt-apk.sh
+          bash -n scripts/integrate-kukui.sh
+
+      - name: Check manifest XML
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("manifests/xanaos.xml").getroot()
+          assert root.tag == "manifest", root.tag
+          projects = root.findall("project")
+          assert any(p.get("path") == "device/google/kukui" for p in projects)
+          assert any(p.get("path") == "vendor/xana/pocketnt" for p in projects)
+          print(f"Validated {len(projects)} Repo projects.")
+          PY
+
+      - name: Download and verify official PocketNT APK
+        run: |
+          scripts/fetch-pocketnt-apk.sh "$RUNNER_TEMP/PocketNT-0.3.1.apk"
+          unzip -t "$RUNNER_TEMP/PocketNT-0.3.1.apk"
+          unzip -l "$RUNNER_TEMP/PocketNT-0.3.1.apk" | grep -F "lib/arm64-v8a/libpocketnt.so"
