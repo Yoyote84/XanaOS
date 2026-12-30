@@ -1,0 +1,11 @@
+// The APK is fetched from the official PocketNT 0.3.1 GitHub release.
+// Run scripts/fetch-pocketnt-apk.sh before invoking the Android build.
+
+android_app_import {
+    name: "PocketNT",
+    apk: "prebuilts/PocketNT-0.3.1.apk",
+    presigned: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
