@@ -57,6 +57,21 @@ def patch_manifest(source: Path, config: dict) -> None:
         )
     if 'android.intent.action.MAIN' not in text or 'android.intent.category.HOME' not in text:
         raise SystemExit("Le manifeste ne déclare pas correctement l'activité d'accueil.")
+
+    if "<queries>" not in text:
+        text = require_replace(
+            text,
+            "    <application",
+            '    <queries>\\n        <intent>\\n            <action android:name="android.intent.action.MAIN" />\\n            <category android:name="android.intent.category.LAUNCHER" />\\n        </intent>\\n    </queries>\\n\\n    <application',
+            "visibilité limitée aux applications Android lançables",
+        )
+    if 'android:name=".AndroidAppsActivity"' not in text:
+        text = require_replace(
+            text,
+            '        <activity\\n            android:name=".OldAndroid"',
+            '        <activity\\n            android:name=".AndroidAppsActivity"\\n            android:enabled="@bool/fits"\\n            android:exported="false"\\n            android:screenOrientation="fullSensor"\\n            android:resizeableActivity="true"\\n            android:theme="@style/Apps" />\\n        <activity\\n            android:name=".OldAndroid"',
+            "catalogue des applications Android",
+        )
     path.write_text(text, encoding="utf-8")
 
 
@@ -119,6 +134,19 @@ def patch_resources(source: Path) -> None:
         path.write_text(text, encoding="utf-8")
 
 
+def copy_xanaos_integration_files(source: Path) -> None:
+    root = Path(__file__).resolve().parents[1]
+    java_source = root / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    strings_source = root / "xanaos/app/res/values/xanaos_android_apps.xml"
+    java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    strings_target = source / "app/res/values/xanaos_android_apps.xml"
+    for origin, target in ((java_source, java_target), (strings_source, strings_target)):
+        if not origin.is_file():
+            raise SystemExit(f"Fichier d'intégration XanaOS manquant : {origin}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(origin.read_text(encoding="utf-8"), encoding="utf-8")
+
+
 def patch_java(source: Path) -> None:
     base = source / "app/src/com/pocketnt/app"
     replacements = {
@@ -164,6 +192,18 @@ def patch_java(source: Path) -> None:
     )
     help_path.write_text(help_text, encoding="utf-8")
 
+    main_path = base / "MainActivity.java"
+    main_text = main_path.read_text(encoding="utf-8")
+    android_apps_tile = '        barTile(R.string.xanaos_android_apps, R.drawable.ic_menu_programs, 0xFF2563EB, () -> startActivity(new android.content.Intent(this, AndroidAppsActivity.class)));'
+    if "R.string.xanaos_android_apps" not in main_text:
+        main_text = require_replace(
+            main_text,
+            '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
+            android_apps_tile + '\\n' + '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
+            "entrée Applications Android dans le menu PocketNT",
+        )
+    main_path.write_text(main_text, encoding="utf-8")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -182,6 +222,7 @@ def main() -> None:
     if missing:
         raise SystemExit("Checkout PocketNT incomplet : " + ", ".join(missing))
 
+    copy_xanaos_integration_files(source)
     patch_manifest(source, config)
     write_icon(source)
     patch_resources(source)
