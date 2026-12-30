@@ -46,12 +46,19 @@ cd "${ANDROID_ROOT}"
 source build/envsetup.sh
 lunch lineage_kukui-trunk_staging-userdebug
 
-JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc)}"
+CPU_CORES="$(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc)"
+RAM_GIB="$(awk '/^MemTotal:/ {print int($2 / 1024 / 1024)}' /proc/meminfo)"
+MEMORY_JOBS="$((RAM_GIB / 2))"
+(( MEMORY_JOBS < 1 )) && MEMORY_JOBS=1
+DEFAULT_JOBS="${CPU_CORES}"
+(( DEFAULT_JOBS > MEMORY_JOBS )) && DEFAULT_JOBS="${MEMORY_JOBS}"
+JOBS="${JOBS:-${DEFAULT_JOBS}}"
 if [[ ! "${JOBS}" =~ ^[1-9][0-9]*$ ]]; then
     echo "ERROR: JOBS must be a positive integer; got '${JOBS}'." >&2
     exit 2
 fi
 
+echo "Build parallelism: ${JOBS} jobs"
 m -j"${JOBS}" superimage kukui-keep kukui-keep-emmc kukui-menu
 
 SUPER_IMAGE="${ANDROID_ROOT}/out/target/product/kukui/super.img"
