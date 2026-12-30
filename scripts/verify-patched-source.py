@@ -18,6 +18,7 @@ def main() -> None:
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     manifest = (src / "app/AndroidManifest.xml").read_text(encoding="utf-8")
     updates = (src / "app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
+    main_activity = (src / "app/src/com/pocketnt/app/MainActivity.java").read_text(encoding="utf-8")
     about = (src / "app/src/com/pocketnt/app/About.java").read_text(encoding="utf-8")
     strings = (src / "app/res/values/strings.xml").read_text(encoding="utf-8")
 
@@ -35,6 +36,8 @@ def main() -> None:
             raise SystemExit(f"Manifeste incomplet : {item}")
     if 'android:screenOrientation="sensorLandscape"' in manifest:
         raise SystemExit("Le verrouillage paysage amont n'a pas été retiré.")
+    if 'return p.getInt("lies", 2);' not in main_activity:
+        raise SystemExit("XanaOS ne suit pas l'orientation naturelle du téléphone par défaut.")
     if 'private static final String REPO = "Yoyote84/XanaOS";' not in updates:
         raise SystemExit("Le vérificateur de mises à jour ne pointe pas vers XanaOS.")
     if "XanaOS-" not in updates or "PocketNT-" in updates:
