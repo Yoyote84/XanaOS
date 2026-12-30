@@ -29,7 +29,8 @@ jobs:
           import json
           v = json.load(open("upstream/versions.json", encoding="utf-8"))
           print("xanaos_version=" + v["xanaos_version"])
-          print("pocketnt_tag=" + v["upstream"]["tag"])\n          print("pocketnt_commit=" + v["upstream"]["commit"])
+          print("pocketnt_tag=" + v["upstream"]["tag"])
+          print("pocketnt_commit=" + v["upstream"]["commit"])
           print("compile_sdk=" + str(v["android"]["compile_sdk"]))
           PY
 
