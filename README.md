@@ -26,7 +26,7 @@ and panel before installing an image to eMMC.
 The Duet is supported as the Android **target**, but its MT8183 is an ARM64 CPU and the
 machine has 4 GiB RAM. The current build is LineageOS 23.2 / Android 16; the Android build
 toolchain for this branch expects an x86-64 Linux host. The AOSP workstation baseline is
-64 GiB RAM and 400 GiB free disk.
+64 GB RAM and 400 GB free disk.
 
 Installing a different ARM64 Linux distribution on the Duet does not change its CPU
 architecture or add memory. Emulating x86-64 on this tablet is not a realistic full-ROM
@@ -39,8 +39,9 @@ ARM64 ROM. See [docs/BUILD-HOST.md](docs/BUILD-HOST.md).
 - `manifests/xanaos.xml`: checks out the upstream Kukui source separately from the real
   `device/google/kukui` destination, plus the private XanaOS repo.
 - `manifests/kukui.xml`: the six LineageOS dependencies used by the upstream Kukui tree.
-- `scripts/prepare-lineage-tree.sh`: installs both local Repo manifests.
+- `scripts/bootstrap-build-host.sh`: checks and prepares an Ubuntu x86-64 build server.
 - `scripts/check-build-host.sh`: rejects unsuitable build hosts before compiling.
+- `scripts/prepare-lineage-tree.sh`: installs both local Repo manifests.
 - `scripts/build-android-system.sh`: applies the upstream device patches, adds PocketNT,
   and builds the Android system targets.
 - `scripts/integrate-kukui.sh`: makes a local copy of the symlinked device product file
@@ -54,17 +55,24 @@ The APK is downloaded during setup, SHA-256 verified and not committed to source
 ## Build outline
 
 Use a separate Linux x86-64 machine with the memory and free disk space documented in
-[BUILD-HOST.md](docs/BUILD-HOST.md). From a clean LineageOS 23.2 source root, clone XanaOS
-and prepare both local manifests:
+[BUILD-HOST.md](docs/BUILD-HOST.md). From a terminal on that remote server:
 
 ```bash
 git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /opt/XanaOS
+mkdir -p /build/lineage-23.2
+bash /opt/XanaOS/scripts/bootstrap-build-host.sh /build/lineage-23.2
+cd /build/lineage-23.2
+repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs --no-clone-bundle
 bash /opt/XanaOS/scripts/prepare-lineage-tree.sh "$PWD"
 repo sync -c -j8
 ```
 
-The XanaOS repository is private; authenticate Git access before syncing. From the same
-LineageOS source root, run:
+The bootstrap script rejects the Chromebook's ARM64/4GB environment before installing any
+packages. On a suitable Ubuntu x86-64 server, it installs build dependencies, GitHub CLI,
+and Google's official Repo launcher. Authenticate with `gh auth login` and
+`gh auth setup-git` before syncing the private XanaOS project.
+
+From the same LineageOS source root, run:
 
 ```bash
 bash vendor/xana/pocketnt/scripts/build-android-system.sh "$PWD"
@@ -117,7 +125,7 @@ Test from USB first; do not install to eMMC until the USB build is fully validat
 - [x] Separate upstream Kukui source checkout and correct device-tree linking workflow.
 - [x] Kukui dependency manifest and XanaOS local manifest.
 - [x] Safe product integration that does not edit upstream symlink targets.
-- [x] Build-host architecture/resource preflight and Android build wrapper.
+- [x] Build-host bootstrap, architecture/resource preflight, and Android build wrapper.
 - [x] Manual self-hosted builder workflow and mock-based CI validation.
 - [ ] Full LineageOS 23.2 Android system build on a qualifying x86-64 host.
 - [ ] Separate Linux 6.18.28 kernel/FIT build.
