@@ -5,7 +5,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
+
+
+def activity_block(manifest: str, name: str) -> str:
+    """Return one activity element by its android:name, including self-closing elements."""
+    pattern = (
+        r"<activity\\b(?=[^>]*android:name=\\\"" + re.escape(name) +
+        r"\\\")[^>]*(?:/>|>.*?</activity>)"
+    )
+    match = re.search(pattern, manifest, flags=re.DOTALL)
+    if not match:
+        raise SystemExit(f"Activité absente du manifeste : {name}")
+    return match.group(0)
 
 
 def main() -> None:
@@ -25,20 +38,30 @@ def main() -> None:
     android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
 
     required_manifest = [
-        'android:screenOrientation="fullSensor"',
         'android:icon="@drawable/xanaos_launcher"',
         'android.intent.action.MAIN',
         'android.intent.category.HOME',
         'android.intent.category.DEFAULT',
         '<queries>',
         '<category android:name="android.intent.category.LAUNCHER" />',
-        'android:name=".AndroidAppsActivity"',
         f'android:versionName="{cfg["xanaos_version"]}"',
         f'android:targetSdkVersion="{cfg["android"]["target_sdk"]}"',
     ]
     for item in required_manifest:
         if item not in manifest:
             raise SystemExit(f"Manifeste incomplet : {item}")
+
+    main_block = activity_block(manifest, ".MainActivity")
+    android_apps_block = activity_block(manifest, ".AndroidAppsActivity")
+    for label, block in (("MainActivity", main_block), ("AndroidAppsActivity", android_apps_block)):
+        if 'android:screenOrientation="fullSensor"' not in block:
+            raise SystemExit(f"{label} doit accepter toutes les orientations.")
+        if 'android:resizeableActivity="true"' not in block:
+            raise SystemExit(f"{label} doit être redimensionnable pour le FlexWindow.")
+    if 'android.intent.category.LAUNCHER' not in main_block:
+        raise SystemExit("XanaOS doit rester visible comme application lançable par MultiStar.")
+    if 'android.intent.category.HOME' not in main_block:
+        raise SystemExit("XanaOS doit rester déclarée comme application d'accueil Android.")
     if 'android:screenOrientation="sensorLandscape"' in manifest:
         raise SystemExit("Le verrouillage paysage amont n'a pas été retiré.")
     if 'return p.getInt("lies", 2);' not in main_activity:
@@ -62,7 +85,7 @@ def main() -> None:
     if "QUERY_ALL_PACKAGES" in manifest:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
 
-    print("Vérification réussie : HOME, identité, mises à jour et catalogue Android.")
+    print("Vérification réussie : HOME, FlexWindow redimensionnable, identité, mises à jour et catalogue Android.")
 
 
 if __name__ == "__main__":
