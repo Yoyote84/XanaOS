@@ -27,8 +27,16 @@ if [[ "${HOST_ARCH}" != "x86_64" ]]; then
     fail_check "This Android 16 / LineageOS 23.2 build requires an x86_64 host. This machine is ${HOST_ARCH}. The ROM target remains ARM64; the build host and target are different."
 fi
 
-if command -v getconf >/dev/null 2>&1; then
-    echo "C library: $(getconf GNU_LIBC_VERSION 2>/dev/null || echo unknown)"
+GLIBC_INFO="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"
+echo "C library: ${GLIBC_INFO:-unknown}"
+if [[ "${GLIBC_INFO}" =~ ^glibc[[:space:]]+([0-9]+\.[0-9]+)$ ]]; then
+    GLIBC_VERSION="${BASH_REMATCH[1]}"
+    OLDEST="$(printf '%s\n' "2.17" "${GLIBC_VERSION}" | sort -V | head -n1)"
+    if [[ "${OLDEST}" != "2.17" ]]; then
+        fail_check "AOSP requires glibc 2.17 or newer; detected ${GLIBC_VERSION}."
+    fi
+else
+    warn "Could not identify glibc. Check that the host provides glibc 2.17 or newer."
 fi
 
 RAM_KIB="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
@@ -68,9 +76,9 @@ fi
 if (( fail != 0 )); then
     echo
     echo "This host is not suitable for the documented full Android build."
-    echo "Use a Linux x86_64 builder with 64 GiB RAM and 400 GiB free storage."
+    echo "Use a Linux x86_64 builder with glibc >= 2.17, 64 GiB RAM and 400 GiB free storage."
     exit 10
 fi
 
 echo
-echo "PASS: host architecture, RAM, and free-disk checks meet the documented baseline."
+echo "PASS: host architecture, C library, RAM, and free-disk checks meet the documented baseline."
