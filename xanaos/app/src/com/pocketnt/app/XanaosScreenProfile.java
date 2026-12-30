@@ -1,6 +1,8 @@
 package com.pocketnt.app;
 
+import android.app.Activity;
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Build;
 import android.util.DisplayMetrics;
 
@@ -21,9 +23,18 @@ final class XanaosScreenProfile {
 
     static boolean isCover(Context context) {
         if (!isFlip6()) return false;
-        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int width = metrics.widthPixels;
-        int height = metrics.heightPixels;
+        int width = 0;
+        int height = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && context instanceof Activity) {
+            Rect bounds = ((Activity) context).getWindowManager().getCurrentWindowMetrics().getBounds();
+            width = bounds.width();
+            height = bounds.height();
+        }
+        if (width <= 0 || height <= 0) {
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            width = metrics.widthPixels;
+            height = metrics.heightPixels;
+        }
         if (width <= 0 || height <= 0) return false;
         float shortLongRatio = Math.min(width, height) / (float) Math.max(width, height);
         return shortLongRatio >= COVER_MIN_SHORT_LONG_RATIO;
