@@ -122,6 +122,10 @@ def patch_resources(source: Path) -> None:
 def patch_java(source: Path) -> None:
     base = source / "app/src/com/pocketnt/app"
     replacements = {
+        "MainActivity.java": [
+            ('return p.getInt("lies", p.getBoolean("turns", false) ? 2 : 0);  // "turns": until 0.2.8',
+             'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
+        ],
         "Updates.java": [
             ('private static final String REPO = "everettjf/PocketNT";',
              'private static final String REPO = "Yoyote84/XanaOS";'),
