@@ -50,8 +50,15 @@ def latest_stable_android_api() -> int:
         match = re.fullmatch(r"platforms;android-(\d+)", path)
         if not match:
             continue
-        channels = [node.attrib.get("ref", "") for node in package if node.tag.endswith("channelRef")]
-        if channels and any(channel not in ("channel-0", "") for channel in channels):
+        # channel-0 is the stable SDK channel. Inspect descendants: the
+        # channelRef can be nested below package metadata, not necessarily
+        # be a direct child of remotePackage.
+        channels = [
+            node.attrib.get("ref", "")
+            for node in package.iter()
+            if node.tag.endswith("channelRef")
+        ]
+        if "channel-0" not in channels:
             continue
         found.append(int(match.group(1)))
     if not found:
