@@ -11,10 +11,7 @@ from pathlib import Path
 
 def activity_block(manifest: str, name: str) -> str:
     """Return one activity element by its android:name, including self-closing elements."""
-    pattern = (
-        r"<activity\\b(?=[^>]*android:name=\\\"" + re.escape(name) +
-        r"\\\")[^>]*(?:/>|>.*?</activity>)"
-    )
+    pattern = r'<activity\b(?=[^>]*android:name="' + re.escape(name) + r'")[^>]*(?:/>|>.*?</activity>)'
     match = re.search(pattern, manifest, flags=re.DOTALL)
     if not match:
         raise SystemExit(f"Activité absente du manifeste : {name}")
