@@ -14,6 +14,7 @@ upstream PocketNT 0.3.1 APK preinstalled as a normal system application**.
 
 - Target: Lenovo IdeaPad Duet Chromebook, Google Krane (MT8183).
 - Android base and device support: [LineageOS 23.2 for Kukui/Krane](https://github.com/alpha-liu-01/android_device_google_kukui).
+- Pinned Kukui device-tree snapshot: [815516f7](https://github.com/alpha-liu-01/android_device_google_kukui/commit/815516f7deb81f0694cc34e4fd8e836bbd19a5c3).
 - Windows compatibility layer: [PocketNT](https://github.com/everettjf/PocketNT).
 - Pinned application: [PocketNT 0.3.1 release](https://github.com/everettjf/PocketNT/releases/tag/v0.3.1).
 
@@ -25,11 +26,15 @@ image to eMMC.
 
 - `Android.bp`: imports the official PocketNT APK as a prebuilt Android app.
 - `config.mk`: adds that app to the product package list.
-- `manifests/xanaos.xml`: Repo manifest for the Kukui device tree, its documented
+- `manifests/xanaos.xml`: Repo manifest for the pinned Kukui device tree, its documented
   dependencies, and this XanaOS integration.
 - `scripts/fetch-pocketnt-apk.sh`: downloads the pinned upstream APK and verifies SHA-256.
+- `scripts/prepare-lineage-tree.sh`: installs the XanaOS local manifest into an initialized
+  LineageOS source tree.
 - `scripts/integrate-kukui.sh`: adds one idempotent product include to the Kukui
   `device.mk`.
+- `scripts/diagnose-device.sh`: checks the real Android device's page size, app package,
+  RAM, and data storage over ADB.
 - `docs/`: build notes, limitations, and device validation.
 
 The APK is downloaded during setup rather than committed to this repository. It stays
@@ -37,37 +42,35 @@ unaltered and retains the upstream package name, signature, and icon.
 
 ## Build outline
 
-Use a Linux x86-64 build host with the disk space and RAM required by an Android/LineageOS
-source build. The Chromebook itself is the test target, not the recommended build host.
+A full LineageOS build needs a Linux x86-64 build host with substantial CPU, RAM, and several
+hundred gigabytes of free storage. The Duet is the test device, not the recommended build
+host. GitHub Actions currently validates the integration; it does not compile a full ROM.
 
 1. Initialize the LineageOS 23.2 source tree using the upstream Kukui build instructions.
-2. Clone this XanaOS branch so you can install its local Repo manifest:
+2. Clone this private XanaOS repository on the build host and install its local manifest:
 
    ```bash
    git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /tmp/XanaOS
-   mkdir -p .repo/local_manifests
-   cp /tmp/XanaOS/manifests/xanaos.xml .repo/local_manifests/xanaos.xml
+   bash /tmp/XanaOS/scripts/prepare-lineage-tree.sh "$PWD"
    ```
 
-   The XanaOS repository is private; authenticate Git for the build host before cloning
-   and syncing it.
+   Authenticate Git access to the private repository before running `repo sync`.
 
-3. Run `repo sync`.
-4. Fetch and verify the APK:
+3. Synchronize the source:
+
+   ```bash
+   repo sync
+   ```
+
+4. Fetch the official APK and attach it to the Kukui product:
 
    ```bash
    cd vendor/xana/pocketnt
    bash scripts/fetch-pocketnt-apk.sh
-   cd -
+   bash scripts/integrate-kukui.sh "$ANDROID_BUILD_TOP"
    ```
 
-5. Add the product include to the checked-out Kukui device tree:
-
-   ```bash
-   bash ./vendor/xana/pocketnt/scripts/integrate-kukui.sh "$PWD"
-   ```
-
-6. Build using the Kukui target documented by the upstream device tree:
+5. Build the Android system components:
 
    ```bash
    source build/envsetup.sh
@@ -75,14 +78,22 @@ source build. The Chromebook itself is the test target, not the recommended buil
    m superimage kukui-keep kukui-keep-emmc kukui-menu
    ```
 
-Follow the upstream Kukui repository's current build and USB-image packaging instructions;
-the commands above are a starting sequence, not a claim that this integration has already
-passed a complete ROM build.
+**Important:** this does not produce the finished bootable USB disk image by itself. The
+upstream Kukui port also requires a separately built Linux 6.18.28 kernel and matching USB,
+eMMC, and menu FIT images, then the release packaging scripts. Follow
+[`docs/BUILD-HOST.md`](docs/BUILD-HOST.md), the upstream
+[Kukui build guide](https://github.com/alpha-liu-01/android_device_google_kukui/blob/main/docs/build.md),
+and its [release scripts](https://github.com/alpha-liu-01/android_device_google_kukui/tree/main/bringup/release).
+Do not mix kernel modules or FIT images from different kernel builds.
 
 ## Important compatibility gates
 
 PocketNT 0.3.1 checks for **4 KiB memory pages** and refuses to start if the host page size
-is different. Confirm with `adb shell getconf PAGESIZE` on the actual device.
+is different. After first USB boot, run:
+
+```bash
+bash vendor/xana/pocketnt/scripts/diagnose-device.sh
+```
 
 PocketNT's Vulkan GPU process needs a suitable Vulkan 1.1-or-newer driver. The Krane
 LineageOS tree uses Mesa/Panfrost, but the PocketNT probe must be run on the real device.
@@ -96,7 +107,10 @@ installation also needs substantial free storage. Test from USB first, with no e
 - [x] Repository bootstrap and integration branch.
 - [x] APK import module and checksum-pinned download script.
 - [x] Kukui product integration helper and Repo manifest.
-- [ ] Build the ROM on a Linux x86-64 host.
+- [x] LineageOS tree-preparation helper and ADB device diagnostics.
+- [x] CI validation of scripts, manifest, APK checksum/contents, and product integration idempotence.
+- [ ] Build the ROM and matching kernel FIT images on a Linux x86-64 host.
+- [ ] Package the bootable USB image.
 - [ ] Boot the image from USB on Krane.
 - [ ] Verify page size, app launch, Vulkan probe, touch, keyboard, Wi-Fi, sound, and memory use.
 - [ ] Test a small Windows ARM64 program.
@@ -110,4 +124,4 @@ official unmodified APK; it does not rename, rebrand, or modify PocketNT.
 PocketNT's own documentation warns that Windows security boundaries are not fully enforced
 inside its compatibility environment. Run only trusted Windows software. The upstream
 Krane image currently documents SELinux as permissive; treat this as an experimental build,
-not a hardened daily-use system.
+not a hardened or production-ready system.
