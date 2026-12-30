@@ -96,6 +96,10 @@ def main() -> None:
 
     if not changes:
         print("Aucune mise à jour amont : les pins XanaOS sont déjà à jour.")
+        output = os.environ.get("GITHUB_OUTPUT")
+        if output:
+            with open(output, "a", encoding="utf-8") as stream:
+                stream.write("changed=false\\n")
         return
 
     old_version = data["xanaos_version"]
@@ -109,6 +113,10 @@ def main() -> None:
     print(f"XanaOS {old_version} → {data['xanaos_version']}")
     print(note)
     print(f"Android target SDK conservé à {data['android']['target_sdk']} : validation explicite requise avant de l'augmenter.")
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as stream:
+            stream.write("changed=true\\n")
 
 
 if __name__ == "__main__":
