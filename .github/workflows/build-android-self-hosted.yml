@@ -28,7 +28,7 @@ jobs:
           cd "$ANDROID_BUILD_ROOT"
           test -d .repo
           test -f build/envsetup.sh
-          test -d vendor/xana/pocketnt/.git
+          test -e vendor/xana/pocketnt/.git
           test -f vendor/xana/upstream-kukui/patches/apply-patches.sh
           bash vendor/xana/pocketnt/scripts/check-build-host.sh "$ANDROID_BUILD_ROOT"
 
@@ -39,7 +39,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           XANA_REPO="$ANDROID_BUILD_ROOT/vendor/xana/pocketnt"
-          git -C "$XANA_REPO" fetch --no-tags             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"             "$GITHUB_REF"
+          git -C "$XANA_REPO" fetch --no-tags \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$GITHUB_REF"
           git -C "$XANA_REPO" checkout --detach FETCH_HEAD
 
       - name: Build LineageOS Android system for Krane
@@ -48,4 +50,5 @@ jobs:
           JOBS: "16"
         run: |
           set -Eeuo pipefail
-          bash "$ANDROID_BUILD_ROOT/vendor/xana/pocketnt/scripts/build-android-system.sh"             "$ANDROID_BUILD_ROOT"
+          bash "$ANDROID_BUILD_ROOT/vendor/xana/pocketnt/scripts/build-android-system.sh" \
+            "$ANDROID_BUILD_ROOT"
