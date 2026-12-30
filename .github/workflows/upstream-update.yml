@@ -28,6 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check latest stable upstream versions
+        id: check
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/check-upstreams.py
@@ -55,3 +56,22 @@ jobs:
           add-paths: |
             upstream/versions.json
             CHANGELOG.md
+      
+      - name: Build the update branch before review
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh workflow run build-apk.yml --ref automation/upstream-sync
+          run_id=""
+          for attempt in {1..15}; do
+            run_id="$(gh run list --workflow build-apk.yml --branch automation/upstream-sync --event workflow_dispatch --limit 5 --json databaseId --jq '.[0].databaseId // empty')"
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "Impossible de trouver le build déclenché pour automation/upstream-sync." >&2
+            exit 1
+          fi
+          gh run watch "$run_id" --exit-status
