@@ -12,25 +12,42 @@ INCLUDE_LINE='$(call inherit-product, vendor/xana/pocketnt/config.mk)'
 
 if [[ ! -f "${DEVICE_MK}" ]]; then
     echo "ERROR: ${DEVICE_MK} was not found." >&2
-    echo "Sync the Kukui device tree before running this script." >&2
+    echo "Run vendor/xana/upstream-kukui/patches/apply-patches.sh first." >&2
     exit 1
 fi
 
-if grep -Fqx -- "${INCLUDE_LINE}" "${DEVICE_MK}"; then
-    echo "XanaOS PocketNT integration is already present."
-    exit 0
-fi
+# The upstream Kukui script links device-tree files into the LineageOS tree.
+# Never append through a symlink: that would modify the upstream checkout.
+TMP_FILE="$(mktemp "${DEVICE_MK}.xanaos.XXXXXX")"
+cleanup() {
+    rm -f -- "${TMP_FILE}"
+}
+trap cleanup EXIT
 
-cat >> "${DEVICE_MK}" <<'EOF'
+cat -- "${DEVICE_MK}" > "${TMP_FILE}"
+
+if ! grep -Fqx -- "${INCLUDE_LINE}" "${TMP_FILE}"; then
+    cat >> "${TMP_FILE}" <<'EOF'
 
 # XanaOS: preinstall the upstream PocketNT Android application.
 $(call inherit-product, vendor/xana/pocketnt/config.mk)
 EOF
+fi
 
-if ! grep -Fqx -- "${INCLUDE_LINE}" "${DEVICE_MK}"; then
-    echo "ERROR: failed to add the XanaOS product include." >&2
+chmod --reference="${DEVICE_MK}" "${TMP_FILE}" 2>/dev/null || chmod 0644 "${TMP_FILE}"
+mv -f -- "${TMP_FILE}" "${DEVICE_MK}"
+trap - EXIT
+
+if [[ -L "${DEVICE_MK}" ]]; then
+    echo "ERROR: device.mk is still a symlink; refusing to modify upstream source." >&2
     exit 1
 fi
 
-echo "Added PocketNT product integration to ${DEVICE_MK}"
-echo "To undo: remove the final XanaOS include block from that file."
+count="$(grep -Fxc -- "${INCLUDE_LINE}" "${DEVICE_MK}")"
+if [[ "${count}" -ne 1 ]]; then
+    echo "ERROR: expected exactly one XanaOS product include, found ${count}." >&2
+    exit 1
+fi
+
+echo "PocketNT product integration is ready in ${DEVICE_MK}"
+echo "The upstream Kukui checkout was left unchanged."
