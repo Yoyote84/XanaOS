@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Apply the XanaOS identity and foldable-launcher changes to a pinned PocketNT checkout."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+
+APP_ID = "com.xanaos.launcher"
+
+
+def require_replace(text: str, old: str, new: str, label: str) -> str:
+    if old not in text:
+        raise SystemExit(f"Patch impossible : motif absent ({label})")
+    return text.replace(old, new, 1)
+
+
+def version_code(version: str) -> int:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
+    if not match:
+        raise SystemExit(f"Version XanaOS invalide : {version}")
+    major, minor, patch = (int(value) for value in match.groups())
+    if minor > 999 or patch > 999:
+        raise SystemExit("Les composants minor et patch doivent être inférieurs ou égaux à 999.")
+    code = major * 1_000_000 + minor * 1_000 + patch + 1
+    if code > 2_100_000_000:
+        raise SystemExit("versionCode Android trop grand.")
+    return code
+
+
+def patch_manifest(source: Path, config: dict) -> None:
+    path = source / "app/AndroidManifest.xml"
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r'android:versionCode="\d+"', f'android:versionCode="{version_code(config["xanaos_version"])}"', text, count=1)
+    text = re.sub(r'android:versionName="[^"]+"', f'android:versionName="{config["xanaos_version"]}"', text, count=1)
+    text = re.sub(r'android:targetSdkVersion="\d+"', f'android:targetSdkVersion="{config["android"]["target_sdk"]}"', text, count=1)
+    text = require_replace(text, 'android:icon="@drawable/ic_launcher"', 'android:icon="@drawable/xanaos_launcher"', "icône d'application")
+    text = require_replace(text, 'android:screenOrientation="sensorLandscape"', 'android:screenOrientation="fullSensor"', "orientation du launcher")
+    launcher = '<category android:name="android.intent.category.LAUNCHER" />'
+    if 'android.intent.category.HOME' not in text:
+        text = require_replace(
+            text,
+            launcher,
+            launcher + '\n                <category android:name="android.intent.category.HOME" />\n                <category android:name="android.intent.category.DEFAULT" />',
+            "filtre HOME",
+        )
+    if 'android.intent.action.MAIN' not in text or 'android.intent.category.HOME' not in text:
+        raise SystemExit("Le manifeste ne déclare pas correctement l'activité d'accueil.")
+    path.write_text(text, encoding="utf-8")
+
+
+def write_icon(source: Path) -> None:
+    drawable = source / "app/res/drawable"
+    values = source / "app/res/values"
+    drawable.mkdir(parents=True, exist_ok=True)
+    values.mkdir(parents=True, exist_ok=True)
+
+    (drawable / "xanaos_launcher.xml").write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/xanaos_icon_background" />
+    <foreground android:drawable="@drawable/xanaos_launcher_foreground" />
+</adaptive-icon>
+""",
+        encoding="utf-8",
+    )
+    (drawable / "xanaos_launcher_foreground.xml").write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M25,27 L40,27 L83,81 L68,81 Z" />
+    <path
+        android:fillColor="#FF54D6C8"
+        android:pathData="M83,27 L68,27 L25,81 L40,81 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M45,47 L63,47 L63,61 L45,61 Z" />
+</vector>
+""",
+        encoding="utf-8",
+    )
+    (values / "xanaos_colors.xml").write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="xanaos_icon_background">#101A2C</color>
+</resources>
+""",
+        encoding="utf-8",
+    )
+
+
+def patch_resources(source: Path) -> None:
+    res = source / "app/res"
+    for path in res.rglob("*.xml"):
+        text = path.read_text(encoding="utf-8")
+        text = text.replace(
+            '<string name="app_name" translatable="false">PocketNT</string>',
+            '<string name="app_name" translatable="false">XanaOS</string>',
+        )
+        text = text.replace("Welcome to PocketNT", "Welcome to XanaOS")
+        text = text.replace("PocketNT needs Windows 11 from Microsoft.", "XanaOS uses Windows 11 from Microsoft; Windows is not included in this app.")
+        text = text.replace("A newer PocketNT may know", "A newer XanaOS release may know")
+        path.write_text(text, encoding="utf-8")
+
+
+def patch_java(source: Path) -> None:
+    base = source / "app/src/com/pocketnt/app"
+    replacements = {
+        "Updates.java": [
+            ('private static final String REPO = "everettjf/PocketNT";',
+             'private static final String REPO = "Yoyote84/XanaOS";'),
+            ("PocketNT-update.apk", "XanaOS-update.apk"),
+            ("PocketNT-", "XanaOS-"),
+            ("newer PocketNT", "newer XanaOS"),
+            ("new PocketNT", "new XanaOS"),
+        ],
+        "About.java": [
+            ("https://pocketnt.com", "https://github.com/Yoyote84/XanaOS"),
+            ("https://github.com/everettjf/PocketNT", "https://github.com/Yoyote84/XanaOS"),
+        ],
+        "Report.java": [
+            ("https://github.com/everettjf/PocketNT/issues/new", "https://github.com/Yoyote84/XanaOS/issues/new"),
+            ("PocketNT", "XanaOS"),
+        ],
+        "Star.java": [
+            ("https://github.com/everettjf/PocketNT", "https://github.com/Yoyote84/XanaOS"),
+        ],
+    }
+    for filename, pairs in replacements.items():
+        path = base / filename
+        text = path.read_text(encoding="utf-8")
+        for old, new in pairs:
+            text = require_replace(text, old, new, f"{filename}: {old}")
+        path.write_text(text, encoding="utf-8")
+
+    help_path = base / "Help.java"
+    help_text = help_path.read_text(encoding="utf-8")
+    help_text = require_replace(
+        help_text,
+        '    private static final String DISCORD = "https://discord.gg/GJquA7AbEs";\n    private static final String TELEGRAM = "https://t.me/pocketnt";\n',
+        "",
+        "liens de communauté amont",
+    )
+    help_text = require_replace(
+        help_text,
+        '        names.add(a.getString(R.string.help_discord));\n        does.add(() -> open(a, DISCORD));\n        names.add(a.getString(R.string.help_telegram));\n        does.add(() -> open(a, TELEGRAM));\n',
+        "",
+        "entrées de communauté amont",
+    )
+    help_path.write_text(help_text, encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", type=Path, help="Checkout source PocketNT")
+    parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[1] / "upstream/versions.json")
+    args = parser.parse_args()
+
+    source = args.source.resolve()
+    config = json.loads(args.config.read_text(encoding="utf-8"))
+    required = [
+        source / "app/AndroidManifest.xml",
+        source / "scripts/build_apk.sh",
+        source / "app/src/com/pocketnt/app/Updates.java",
+    ]
+    missing = [str(path) for path in required if not path.is_file()]
+    if missing:
+        raise SystemExit("Checkout PocketNT incomplet : " + ", ".join(missing))
+
+    patch_manifest(source, config)
+    write_icon(source)
+    patch_resources(source)
+    patch_java(source)
+    print(
+        f"XanaOS {config['xanaos_version']} prêt : package {APP_ID}, "
+        f"HOME, orientation fullSensor, Android target {config['android']['target_sdk']}."
+    )
+
+
+if __name__ == "__main__":
+    main()
