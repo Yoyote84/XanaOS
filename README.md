@@ -8,6 +8,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - interface autorisée en portrait et paysage pour le téléphone pliable ;
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
+- catalogue des applications Android lançables, accessible depuis le menu PocketNT ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
 - compilation et publication de l’APK XanaOS après validation.
 
@@ -16,6 +17,10 @@ Ce dépôt est désormais consacré à ce seul projet :
 XanaOS est une **application launcher Android**. Ce n’est pas une ROM, un firmware Samsung, un remplacement de One UI ou une modification du bootloader. Le téléphone conserve Android, One UI, Knox et les mises à jour OTA Samsung.
 
 Le bureau Windows devient l’accueil sur l’écran intérieur lorsque XanaOS est choisi comme application d’accueil par défaut. La disponibilité d’un launcher tiers sur l’écran de couverture FlexWindow dépend de l’implémentation Samsung : Android ne permet pas à une application ordinaire de remplacer à elle seule toute l’interface système de l’écran externe. Cette partie doit être vérifiée sur le téléphone réel.
+
+## Applications Android
+
+Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android** ouvre un catalogue des applications installées et lançables sur le téléphone. La recherche filtre les noms et les identifiants de paquet. Un appui lance l'application Android native ; elle apparaît au-dessus du bureau PocketNT et n'est pas transformée en programme Windows. Le bouton de retour au bureau revient à XanaOS. Le manifeste ne demande pas `QUERY_ALL_PACKAGES` : il ne rend visibles que les activités déclarées comme lanceurs Android. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
 
 ## Appareil cible
 
