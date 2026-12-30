@@ -73,6 +73,54 @@ jobs:
           test "$count" -eq 1
           grep -Fq 'XanaOS: preinstall the upstream PocketNT Android application.' "$tmp/device/google/kukui/device.mk"
 
+      - name: Test ADB diagnostic script with a mocked Krane device
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          cat > "$tmp/fake-adb" <<'EOF'
+          #!/usr/bin/env bash
+          set -e
+          if [[ "$1" == "get-state" ]]; then
+            echo device
+            exit 0
+          fi
+          if [[ "$1" == "devices" ]]; then
+            echo "List of devices attached"
+            exit 0
+          fi
+          if [[ "$1" != "shell" ]]; then
+            exit 1
+          fi
+          shift
+          case "$*" in
+            "getprop ro.product.manufacturer") echo Lenovo ;;
+            "getprop ro.product.model") echo "IdeaPad Duet" ;;
+            "getprop ro.product.device") echo kukui ;;
+            "getprop ro.build.version.release") echo 16 ;;
+            "getprop ro.build.version.sdk") echo 36 ;;
+            "getprop ro.build.display.id") echo XanaOS-test ;;
+            "getconf PAGESIZE") echo "${FAKE_PAGE_SIZE:-4096}" ;;
+            "pm path com.pocketnt.app") echo "package:/system/app/PocketNT/PocketNT.apk" ;;
+            "cat /proc/meminfo")
+              printf 'MemTotal: 4000000 kB\nMemAvailable: 1000000 kB\n'
+              ;;
+            "df -h /data")
+              printf 'Filesystem Size Used Avail Use%% Mounted on\n/dev/block/data 20G 4G 16G 20%% /data\n'
+              ;;
+            *) echo "Unexpected mock adb command: $*" >&2; exit 1 ;;
+          esac
+          EOF
+          chmod +x "$tmp/fake-adb"
+
+          ADB="$tmp/fake-adb" bash scripts/diagnose-device.sh
+          if FAKE_PAGE_SIZE=16384 ADB="$tmp/fake-adb" bash scripts/diagnose-device.sh; then
+            echo "Expected the diagnostic to reject 16 KiB pages." >&2
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 10
+          fi
+
       - name: Download and verify official PocketNT APK at the Soong input path
         run: |
           bash scripts/fetch-pocketnt-apk.sh
