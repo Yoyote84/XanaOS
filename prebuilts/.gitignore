@@ -1,0 +1,2 @@
+# Official APK is fetched and checksum-verified during setup/CI; do not commit binaries.
+PocketNT-0.3.1.apk
