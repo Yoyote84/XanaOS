@@ -40,21 +40,31 @@ unaltered and retains the upstream package name, signature, and icon.
 Use a Linux x86-64 build host with the disk space and RAM required by an Android/LineageOS
 source build. The Chromebook itself is the test target, not the recommended build host.
 
-1. Initialize/sync the LineageOS 23.2 source tree.
-2. Copy `manifests/xanaos.xml` into `.repo/local_manifests/xanaos.xml`.
+1. Initialize the LineageOS 23.2 source tree using the upstream Kukui build instructions.
+2. Clone this XanaOS branch so you can install its local Repo manifest:
+
+   ```bash
+   git clone --branch feat/lineage-kukui-pocketnt https://github.com/Yoyote84/XanaOS.git /tmp/XanaOS
+   mkdir -p .repo/local_manifests
+   cp /tmp/XanaOS/manifests/xanaos.xml .repo/local_manifests/xanaos.xml
+   ```
+
+   The XanaOS repository is private; authenticate Git for the build host before cloning
+   and syncing it.
+
 3. Run `repo sync`.
 4. Fetch and verify the APK:
 
    ```bash
    cd vendor/xana/pocketnt
-   ./scripts/fetch-pocketnt-apk.sh
+   bash scripts/fetch-pocketnt-apk.sh
    cd -
    ```
 
 5. Add the product include to the checked-out Kukui device tree:
 
    ```bash
-   ./vendor/xana/pocketnt/scripts/integrate-kukui.sh "$PWD"
+   bash ./vendor/xana/pocketnt/scripts/integrate-kukui.sh "$PWD"
    ```
 
 6. Build using the Kukui target documented by the upstream device tree:
