@@ -9,7 +9,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
 - catalogue des applications Android lançables, accessible depuis le menu PocketNT ;
-- compatibilité de lancement sur le FlexWindow documentée via Good Lock / MultiStar ;
+- reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
 - compilation et publication de l’APK XanaOS après validation.
 
@@ -17,7 +17,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 
 XanaOS est une application Android qui démarre le bureau Windows de PocketNT comme écran d’accueil principal. Ce n’est pas une ROM, un firmware Samsung, un remplacement d’Android/One UI ou une modification du bootloader. Le téléphone conserve Android, One UI, Knox et les mises à jour OTA Samsung.
 
-Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS est choisi comme application d’accueil par défaut. L’écran externe FlexWindow reste géré par Samsung : XanaOS peut y être lancé comme application avec Good Lock / MultiStar, mais ne peut pas remplacer l’accueil système externe. Voir [docs/FLIP6.md](docs/FLIP6.md) pour les étapes.
+Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS est choisi comme application d’accueil par défaut. L’écran externe FlexWindow reste géré par Samsung. [Lib Launcher](https://play.google.com/store/apps/details?id=com.libratech.liblauncher) peut proposer de reprendre XanaOS après fermeture du téléphone ; son mode de recopie du grand écran est expérimental et dépend d'un comportement système non public. Voir [docs/FLIP6.md](docs/FLIP6.md) et [l'analyse technique](docs/LIB-LAUNCHER-TECHNICAL-REVIEW.md).
 
 ## Applications Android
 
@@ -25,7 +25,7 @@ Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android
 
 ## Écran externe FlexWindow
 
-Le compagnon recommandé pour le FlexWindow est **Lib Launcher - Z Flip**. Son accueil personnalisable lance les applications Android, sa fonction « Continue apps after closing » peut reprendre XanaOS après fermeture du téléphone et son mode « Main screen mirroring » expérimental peut recopier le bureau PocketNT. Cette dernière fonction est Premium, nécessite l'autorisation de capture Android et peut cesser de fonctionner après une mise à jour système. Lib Launcher ne remplace pas le FlexWindow Samsung. Voir [docs/FLIP6.md](docs/FLIP6.md).
+Le compagnon recommandé pour le FlexWindow est **Lib Launcher - Z Flip**. Sa fonction « Continue apps after closing » peut proposer d'ouvrir XanaOS sur le FlexWindow après fermeture du téléphone (suggestion pendant cinq minutes, puis règles par application). « Keep open app » est une autre fonction : elle conserve une application déjà ouverte sur l'écran externe après extinction/réveil de celui-ci. Le mode « Main screen mirroring » est Premium, expérimental et repose sur un comportement système non public. Voir [docs/FLIP6.md](docs/FLIP6.md) et [l'analyse technique](docs/LIB-LAUNCHER-TECHNICAL-REVIEW.md).
 
 ## Appareil cible
 
