@@ -78,6 +78,7 @@ jobs:
 
       - name: Validate XanaOS source and apply launcher modifications
         run: |
+          python3 -m py_compile scripts/*.py
           python3 scripts/test-project.py
           python3 scripts/apply-pocketnt-patches.py "$RUNNER_TEMP/PocketNT"
           python3 scripts/verify-patched-source.py "$RUNNER_TEMP/PocketNT"
