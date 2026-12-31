@@ -37,6 +37,8 @@ def main() -> None:
     xanaos_strings = (src / "app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
     android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
     app_bridge = (src / "app/src/com/pocketnt/app/AndroidAppBridge.java").read_text(encoding="utf-8")
+    android_window_host = (src / "app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
+    android_window_surface = (src / "app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
     gamepad_diagnostics = (src / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").read_text(encoding="utf-8")
     update_receiver = (src / "app/src/com/pocketnt/app/UpdateInstallReceiver.java").read_text(encoding="utf-8")
     update_strings = (src / "app/res/values/xanaos_updates.xml").read_text(encoding="utf-8")
@@ -139,6 +141,17 @@ def main() -> None:
         raise SystemExit("La détection publique du FlexWindow du Galaxy Z Flip6 est absente.")
     if "COVER_MIN_SHORT_LONG_RATIO" not in screen_profile:
         raise SystemExit("La détection du panneau de couverture n'a pas son seuil de ratio.")
+
+    for feature in ("interface Provider", "open(ComponentName", "provider.launch", "provider.resize",
+                    "provider.focus", "dispatchMotionEvent", "dispatchKeyEvent"):
+        if feature not in android_window_host:
+            raise SystemExit("Le contrat de fenêtres Android est incomplet : " + feature)
+    for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage",
+                    "getRowStride", "getPixelStride", "image.close()"):
+        if feature not in android_window_surface:
+            raise SystemExit("Le transport de trames Android est incomplet : " + feature)
+    if "Ce comportement reste le mode de compatibilité" in android_window_host:
+        raise SystemExit("Le commentaire de compatibilité du gestionnaire de fenêtres est obsolète.")
 
     for feature in ("setOnItemLongClickListener", "new Intent(this, AppsActivity.class)",
                     "ACTION_APPLICATION_DETAILS_SETTINGS", "Intent.ACTION_DELETE",
