@@ -59,6 +59,11 @@ def main() -> None:
         assert twice == once, "PocketNT patcher must not duplicate methods or fields on a second pass."
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
+    screen_profile = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
+    assert 'Class.forName("android.view.WindowMetrics")' in screen_profile
+    assert '"getCurrentWindowMetrics"' in screen_profile
+    assert "getCurrentWindowMetrics()" not in screen_profile
+    assert ".getBounds()" not in screen_profile
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").is_file()
     assert (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").is_file()
     assert (ROOT / "docs/DUAL-SCREEN.md").is_file()
