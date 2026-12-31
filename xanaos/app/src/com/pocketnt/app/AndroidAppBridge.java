@@ -15,9 +15,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * Bridge between a Windows desktop batch shortcut and Android applications.
- * Windows writes a package marker in the guest C: filesystem; the foreground
- * XanaOS desktop notices it and launches that package through Android.
+ * Bridge between PocketNT's native Win32 program launcher and Android applications.
+ * The Android catalogue starts XanaOSAndroid.exe through the existing PocketNT socket;
+ * desktop batch shortcuts invoke the same helper. A small legacy marker reader is kept
+ * so shortcuts created by older XanaOS builds continue to work.
  */
 final class AndroidAppBridge {
     private static final long POLL_MS = 80L;
