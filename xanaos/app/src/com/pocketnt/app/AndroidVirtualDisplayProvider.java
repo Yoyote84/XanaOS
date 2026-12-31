@@ -46,15 +46,17 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
     }
 
     @Override public boolean isAvailable() {
-        // Some vendor builds omit the feature string while still implementing
-        // app-owned virtual displays. Probe the actual operation at launch time.
-        return displays != null;
+        // Android ignores setLaunchDisplayId when this platform feature is absent.
+        return displays != null && activities != null
+                && context.getPackageManager().hasSystemFeature(
+                    PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS);
     }
 
     @Override public String unavailableReason() {
         if (displays == null) return "DisplayManager n'est pas disponible.";
-        return "Android ou One UI refuse le lancement de cette application sur l'écran virtuel. "
-                + "Le système peut réserver cette fonction aux écrans de confiance ou aux applications privilégiées.";
+        if (displays == null || activities == null) return "DisplayManager ou ActivityManager n'est pas disponible.";
+        return "Ce firmware n'annonce pas FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS. "
+                + "Android peut ignorer le choix de l'écran virtuel ou réserver le lancement aux applications privilégiées.";
     }
 
     @Override
@@ -86,7 +88,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
 
         try {
             if (android.os.Build.VERSION.SDK_INT >= 29
-                    && !ActivityManager.isActivityStartAllowedOnDisplay(context, displayId, launch)) {
+                    && !activities.isActivityStartAllowedOnDisplay(context, displayId, launch)) {
                 throw new SecurityException("Android n'autorise pas ce lancement sur l'écran virtuel.");
             }
             ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId);
