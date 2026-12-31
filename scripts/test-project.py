@@ -97,6 +97,8 @@ def main() -> None:
     assert 'android:canRetrieveWindowContent="false"' in accessibility_xml
     for feature in ("CreateWindowExW", "CreateFileMappingW", "StretchDIBits", "WM_LBUTTONDOWN", "WM_SIZE"):
         assert feature in native_helper, "Win32 app-window helper is incomplete: " + feature
+    assert "LONG lastStatus = -1;" in native_helper, "Win32 helper status cache is missing."
+    assert not native_helper.startswith("#define UNICODE"), "Unicode macros must be supplied by the compiler command line."
     window_host = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
     window_surface = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
     for feature in ("interface Provider", "open(ComponentName", "dispatchMotionEvent", "dispatchKeyEvent", "provider.launch", "provider.resize", "provider.focus"):
