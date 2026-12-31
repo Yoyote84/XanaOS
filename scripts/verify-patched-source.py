@@ -91,6 +91,12 @@ def main() -> None:
     for key in ("viewport_zoom", "viewport_pan_x", "viewport_pan_y"):
         if key not in panel_view:
             raise SystemExit("Le zoom/cadrage tactile n'est pas mémorisé par écran : " + key)
+    if panel_view.count("void screenProfile(String nextProfile)") != 1:
+        raise SystemExit("Le profil de cadrage doit être déclaré exactement une fois.")
+    if panel_view.count("private void saveViewport()") != 1 or "onDetachedFromWindow()" not in panel_view:
+        raise SystemExit("Le cadrage doit être sauvegardé lorsque la vue est détruite/recréée.")
+    if panel_activity.count("protected boolean displayValue(String key, boolean fallback)") != 1:
+        raise SystemExit("La lecture des préférences booléennes par écran est dupliquée ou absente.")
     for call in ("panel.setSmoothWhenZoomed(savedSmoothZoom())", "panel.setStretched(savedStretch())", "panel.setZoomable(savedZoom())"):
         if call not in main_activity:
             raise SystemExit("Le profil visuel de l'écran actif n'est pas rechargé après pliage/dépliage : " + call)
