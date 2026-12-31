@@ -53,6 +53,7 @@ public final class AndroidAppsActivity extends Activity {
     private EditText search;
     private GridView grid;
     private TextView count;
+    private TextView windowsTab;
     private TextView allTab;
     private TextView favoritesTab;
     private int ink, faint, card, border, selected;
@@ -121,11 +122,16 @@ public final class AndroidAppsActivity extends Activity {
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
+        windowsTab = tab(getString(R.string.xanaos_android_apps_windows), false);
+        windowsTab.setOnClickListener(v -> startActivity(new Intent(this, AppsActivity.class)));
         allTab = tab(getString(R.string.xanaos_android_apps_all), false);
         favoritesTab = tab(getString(R.string.xanaos_android_apps_favorites), true);
-        tabs.addView(allTab, new LinearLayout.LayoutParams(0, dp(38), 1));
+        tabs.addView(windowsTab, new LinearLayout.LayoutParams(0, dp(38), 1));
+        LinearLayout.LayoutParams androidLp = new LinearLayout.LayoutParams(0, dp(38), 1);
+        androidLp.leftMargin = dp(6);
+        tabs.addView(allTab, androidLp);
         LinearLayout.LayoutParams favoriteLp = new LinearLayout.LayoutParams(0, dp(38), 1);
-        favoriteLp.leftMargin = dp(8);
+        favoriteLp.leftMargin = dp(6);
         tabs.addView(favoritesTab, favoriteLp);
         LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(-1, dp(38));
         tabsLp.topMargin = dp(14);
@@ -217,7 +223,9 @@ public final class AndroidAppsActivity extends Activity {
     }
 
     private void updateTabs() {
-        if (allTab == null || favoritesTab == null) return;
+        if (windowsTab == null || allTab == null || favoritesTab == null) return;
+        windowsTab.setTextColor(faint);
+        windowsTab.setBackground(round(card, 11, border));
         allTab.setTextColor(favoritesOnly ? faint : ink);
         favoritesTab.setTextColor(favoritesOnly ? ink : faint);
         allTab.setBackground(round(favoritesOnly ? card : selected, 11, border));
