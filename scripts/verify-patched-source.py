@@ -37,6 +37,14 @@ def main() -> None:
     xanaos_strings = (src / "app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
     android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
     app_bridge = (src / "app/src/com/pocketnt/app/AndroidAppBridge.java").read_text(encoding="utf-8")
+    android_window_provider = (src / "app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java").read_text(encoding="utf-8")
+    android_window_frame_store = (src / "app/src/com/pocketnt/app/AndroidWindowFrameStore.java").read_text(encoding="utf-8")
+    android_window_service = (src / "app/src/com/pocketnt/app/AndroidWindowService.java").read_text(encoding="utf-8")
+    accessibility_service = (src / "app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java").read_text(encoding="utf-8")
+    android_windows_strings = (src / "app/res/values/xanaos_android_windows.xml").read_text(encoding="utf-8")
+    accessibility_xml = (src / "app/res/xml/xanaos_accessibility_service.xml").read_text(encoding="utf-8")
+    kernel = (src / "app/src/com/pocketnt/app/Kernel.java").read_text(encoding="utf-8")
+    native_build = (src / "scripts/build_apk.sh").read_text(encoding="utf-8")
     android_window_host = (src / "app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
     android_window_surface = (src / "app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
     gamepad_diagnostics = (src / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").read_text(encoding="utf-8")
@@ -49,6 +57,7 @@ def main() -> None:
         'android.permission.VIBRATE',
         'android.permission.REQUEST_INSTALL_PACKAGES',
         'android:name=".UpdateInstallReceiver"',
+        'android:name=".XanaOSInputAccessibilityService"',
         'android.intent.action.MAIN',
         'android.intent.category.HOME',
         'android.intent.category.DEFAULT',
@@ -146,20 +155,51 @@ def main() -> None:
                     "provider.focus", "dispatchMotionEvent", "dispatchKeyEvent"):
         if feature not in android_window_host:
             raise SystemExit("Le contrat de fenêtres Android est incomplet : " + feature)
+    for feature in ("createVirtualDisplay(", "ActivityOptions.makeBasic()", "setLaunchDisplayId(displayId)",
+                    "isActivityStartAllowedOnDisplay", "setSurface(output)", "VIRTUAL_DISPLAY_FLAG_PUBLIC"):
+        if feature not in android_window_provider:
+            raise SystemExit("Le fournisseur d'écran virtuel est incomplet : " + feature)
+    for feature in ("AndroidWindowFrameStore", "AndroidWindowHost.Provider", "AndroidWindowSurface",
+                    "XanaOSAndroid.exe", "setDisplayId", "dispatchTouch", "case \"R\"",
+                    "case \"C\""):
+        if feature not in android_window_service:
+            raise SystemExit("Le service de fenêtres Android est incomplet : " + feature)
+    for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
+        if feature not in android_window_frame_store:
+            raise SystemExit("Le stockage d'images des fenêtres Windows est incomplet : " + feature)
+    if "java.lang.invoke.VarHandle" in android_window_frame_store:
+        raise SystemExit("La barrière mémoire ne doit pas introduire une référence DEX non disponible sur API 26.")
+    for feature in ("GestureDescription.Builder()", ".setDisplayId(displayId)", "dispatchGesture("):
+        if feature not in accessibility_service:
+            raise SystemExit("Le routage tactile Android est incomplet : " + feature)
+    for feature in ('android:canPerformGestures="true"', 'android:canRetrieveWindowContent="false"'):
+        if feature not in accessibility_xml:
+            raise SystemExit("La configuration du service tactile est incorrecte : " + feature)
+    if 'android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"' not in manifest:
+        raise SystemExit("Le service tactile doit être lié exclusivement par le système Android.")
+    if "xanaos_accessibility_service_description" not in android_windows_strings:
+        raise SystemExit("Les libellés du service d'accessibilité XanaOS sont absents.")
+    if 'void startWindowsProgram(String command)' not in main_activity:
+        raise SystemExit("Le shell PocketNT ne sait pas lancer le helper Windows.")
+    if 'android.permission.BIND_ACCESSIBILITY_SERVICE' not in manifest:
+        raise SystemExit("Le service de gestes tactiles n'est pas déclaré.")
+    if 'xanaosandroid.exe' not in kernel or 'xanaosandroid.exe' not in native_build:
+        raise SystemExit("Le helper Win32 n'est pas copié dans Windows/System32 et les assets APK.")
     for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage",
                     "getRowStride", "getPixelStride", "image.close()"):
         if feature not in android_window_surface:
             raise SystemExit("Le transport de trames Android est incomplet : " + feature)
     for feature in ("setOnItemLongClickListener", "new Intent(this, AppsActivity.class)",
                     "ACTION_APPLICATION_DETAILS_SETTINGS", "Intent.ACTION_DELETE",
-                    "AndroidAppBridge.createDesktopShortcut"):
+                    "AndroidAppBridge.launchEmbedded", "AndroidAppBridge.createDesktopShortcut"):
         if feature not in android_apps:
             raise SystemExit("La gestion Android est incomplète : " + feature)
     for feature in ("xanaos_android_apps_windows", "xanaos_android_apps_add_favorite",
                     "xanaos_android_apps_remove_favorite"):
         if feature not in xanaos_strings:
             raise SystemExit("Libellé de favori manquant : " + feature)
-    for feature in ("Users/user/Desktop", "ProgramData/XanaOS/commands", "getLaunchIntentForPackage", ".bat", "safePackage"):
+    for feature in ("Users/user/Desktop", "XanaOSAndroid.exe", "launchEmbedded", "AndroidWindowService.poll(host)",
+                    "component.flattenToString()", ".bat", "safePackage"):
         if feature not in app_bridge:
             raise SystemExit("Le pont vers le bureau Windows est incomplet : " + feature)
     for feature in ("AndroidAppBridge.start(this)", "AndroidAppBridge.stop(this)", "R.string.xanaos_gamepad_diagnostics"):
@@ -172,7 +212,15 @@ def main() -> None:
         if feature not in gamepad_diagnostics:
             raise SystemExit("Le diagnostic des manettes est incomplet : " + feature)
 
-    print("Vérification réussie : HOME, FlexWindow, catalogue Android gérable, raccourcis Windows et diagnostic manettes.")
+    native_helper = Path(__file__).resolve().parents[1] / "xanaos/windows/XanaOSAndroidWindow.cpp"
+    if not native_helper.is_file():
+        raise SystemExit("Le helper natif Win32 des fenêtres Android est absent.")
+    helper_text = native_helper.read_text(encoding="utf-8")
+    for feature in ("CreateWindowExW", "CreateFileMappingW", "StretchDIBits", "XanaOSAndroidWindow",
+                    "WM_LBUTTONDOWN", "WM_SIZE", "ProgramData\\\\XanaOS\\\\windows"):
+        if feature not in helper_text:
+            raise SystemExit("Le helper Win32 ne possède pas son pont fenêtre/image/entrée : " + feature)
+    print("Vérification réussie : catalogue, fenêtres Win32 Android, écran virtuel, relais d'images et tactile facultatif.")
 
 
 if __name__ == "__main__":
