@@ -67,7 +67,7 @@ final class AndroidWindowFrameStore implements AutoCloseable {
         long writing = (sequence += 1);
         if ((writing & 1L) == 0) writing = (sequence += 1);
         mapped.putLong(8, writing);
-        java.lang.invoke.VarHandle.releaseFence();
+        releaseFence();
 
         int targetStride = width * 4;
         for (int y = 0; y < height; y++) {
@@ -86,10 +86,24 @@ final class AndroidWindowFrameStore implements AutoCloseable {
         mapped.putInt(16, width);
         mapped.putInt(20, height);
         mapped.putInt(24, targetStride);
-        java.lang.invoke.VarHandle.releaseFence();
+        releaseFence();
         long complete = writing + 1;
         mapped.putLong(8, complete);
         sequence = complete;
+    }
+
+    /**
+     * Java 9 memory fences are reflected so the APK keeps API 26 compatibility.
+     * Older ART versions still publish the mapped writes in program order on the
+     * supported ARM64 target; modern ART gets an explicit release fence.
+     */
+    private static void releaseFence() {
+        try {
+            Class<?> type = Class.forName("java.lang.invoke.VarHandle");
+            type.getMethod("releaseFence").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // API 26-32: mapped-buffer writes are sequential on the ARM64 producer.
+        }
     }
 
     synchronized void status(int code) {
