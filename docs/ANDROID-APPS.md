@@ -20,3 +20,10 @@ Les raccourcis sont créés dans `C:\Users\user\Desktop` du disque C: virtuel de
 ## Confidentialité
 
 Le catalogue utilise la visibilité limitée déclarée dans le manifeste : seules les activités de lancement exposées par Android sont affichées. Il ne demande pas l'accès global aux paquets installés.
+
+
+## Évolution prévue : fenêtres intégrées à PocketNT
+
+Le catalogue et le lancement natif décrits ci-dessus constituent le comportement de compatibilité actuel. L'objectif suivant est de présenter chaque application Android comme une fenêtre du bureau Windows PocketNT, avec composition dans le même ordre Z que les fenêtres Win32 et routage des entrées vers une tâche Android dédiée. Cette intégration n'est pas encore implémentée : elle nécessite une passerelle de surfaces et une extension du compositeur win32k, pas seulement un changement du catalogue ou du lanceur.
+
+L'architecture et le plan de réalisation sont documentés dans [ANDROID-WINDOWS-ARCHITECTURE.md](ANDROID-WINDOWS-ARCHITECTURE.md).
