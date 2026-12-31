@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import runpy
 from pathlib import Path
 
 
@@ -17,6 +18,20 @@ def main() -> None:
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
     assert config["android"]["compile_sdk"] >= config["android"]["target_sdk"]
     assert config["android"]["min_sdk"] == 26
+    patcher = runpy.run_path(str(ROOT / "scripts/apply-pocketnt-patches.py"), run_name="xanaos_patcher_test")
+    require_replace = patcher["require_replace"]
+    nested_cases = [
+        ("private float zoom = 1, panX, panY;",
+         "private float zoom = 1, panX, panY;\\n    private String screenProfile;"),
+        ("    void setSmoothWhenZoomed(boolean smooth) {\\n        if (smoothWhenZoomed == smooth) return;\\n        smoothWhenZoomed = smooth;\\n        invalidate();\\n    }",
+         "    void setSmoothWhenZoomed(boolean smooth) {\\n        if (smoothWhenZoomed == smooth) return;\\n        smoothWhenZoomed = smooth;\\n        invalidate();\\n    }\\n\\n    void screenProfile(String nextProfile) { /* profile state */ }"),
+        ("    protected int displayValue(String key, int fallback) {\\n        SharedPreferences prefs = getSharedPreferences(\\"app\\", MODE_PRIVATE);\\n        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));\\n    }",
+         "    protected int displayValue(String key, int fallback) {\\n        SharedPreferences prefs = getSharedPreferences(\\"app\\", MODE_PRIVATE);\\n        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));\\n    }\\n\\n    protected boolean displayValue(String key, boolean fallback) { return fallback; }"),
+    ]
+    for old, new in nested_cases:
+        once = require_replace(old, old, new, "idempotence test")
+        twice = require_replace(once, old, new, "idempotence test")
+        assert twice == once, "PocketNT patcher must not duplicate methods or fields on a second pass."
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").is_file()
