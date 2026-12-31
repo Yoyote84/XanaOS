@@ -20,7 +20,7 @@ import java.util.Arrays;
  * XanaOS desktop notices it and launches that package through Android.
  */
 final class AndroidAppBridge {
-    private static final long POLL_MS = 600L;
+    private static final long POLL_MS = 80L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static WeakReference<MainActivity> desktop = new WeakReference<>(null);
 
@@ -32,7 +32,8 @@ final class AndroidAppBridge {
                 desktop = new WeakReference<>(null);
                 return;
             }
-            dispatchOne(host);
+            dispatchOne(host); // legacy shortcuts created by older XanaOS versions
+            AndroidWindowService.poll(host);
             MAIN.postDelayed(this, POLL_MS);
         }
     };
@@ -51,31 +52,60 @@ final class AndroidAppBridge {
         desktop = new WeakReference<>(null);
     }
 
-    /** Creates a Windows desktop item which asks the Android host to launch one package. */
-    static void createDesktopShortcut(Context context, String packageName, String label) throws IOException {
+    /** Launches a real Win32 helper window; Android remains the renderer of the app task. */
+    static void launchEmbedded(Context context, String packageName,
+                               android.content.ComponentName component, String label) throws IOException {
+        if (!safePackage(packageName) || component == null
+                || !packageName.equals(component.getPackageName())) {
+            throw new IOException("Identifiant ou composant Android invalide.");
+        }
+        MainActivity host = desktop.get();
+        if (host == null || host.isFinishing() || host.isDestroyed()) {
+            throw new IOException("Le bureau XanaOS n'est pas actif.");
+        }
+        String safeLabel = safeLabel(label);
+        String command = "C:\\Windows\\System32\\XanaOSAndroid.exe\\t"
+                + packageName + "\\t" + component.flattenToString() + "\\t" + safeLabel;
+        try {
+            host.startWindowsProgram(command);
+        } catch (RuntimeException error) {
+            throw new IOException("Impossible de démarrer la fenêtre Windows.", error);
+        }
+    }
+
+    /** Creates a Windows desktop shortcut that launches the same native window helper. */
+    static void createDesktopShortcut(Context context, String packageName,
+                                      android.content.ComponentName component, String label) throws IOException {
+        if (!safePackage(packageName) || component == null
+                || !packageName.equals(component.getPackageName())) {
+            throw new IOException("Identifiant ou composant Android invalide.");
+        }
         if (!safePackage(packageName)) throw new IOException("Identifiant d’application invalide.");
 
         File root = new File(context.getFilesDir(), "rootfs");
         File desktopFolder = new File(root, "Users/user/Desktop");
-        File commandFolder = new File(root, "ProgramData/XanaOS/commands");
         ensureDirectory(desktopFolder);
-        ensureDirectory(commandFolder);
 
-        String safeLabel = (label == null ? "Application" : label)
-                .replaceAll("[^A-Za-z0-9._ -]", "_").trim();
-        if (safeLabel.isEmpty()) safeLabel = "Application";
-        if (safeLabel.length() > 64) safeLabel = safeLabel.substring(0, 64).trim();
-        String suffix = Integer.toHexString(packageName.hashCode());
-        File shortcut = new File(desktopFolder, safeLabel + " - Android " + suffix + ".bat");
-
-        String marker = "C:\\ProgramData\\XanaOS\\commands\\" + packageName + ".txt";
-        String script = "@echo off\r\n"
-                + "if not exist \"C:\\ProgramData\\XanaOS\\commands\" mkdir \"C:\\ProgramData\\XanaOS\\commands\" >nul 2>nul\r\n"
-                + "> \"" + marker + "\" echo " + packageName + "\r\n";
+        String safe = safeLabel(label);
+        String suffix = Integer.toHexString((packageName + component.flattenToString()).hashCode());
+        File shortcut = new File(desktopFolder, safe + " - Android " + suffix + ".bat");
+        String executable = "C:\\\\Windows\\\\System32\\\\XanaOSAndroid.exe";
+        String script = "@echo off\\r\\n"
+                + "start \\\"\\\" \\\"" + executable + "\\\\" "
+                + "\\\"" + packageName + "\\\" "
+                + "\\\"" + component.flattenToString() + "\\\" "
+                + "\\\"" + safe + "\\\"\\r\\n";
         try (FileOutputStream out = new FileOutputStream(shortcut, false)) {
             out.write(script.getBytes(StandardCharsets.US_ASCII));
             out.flush();
         }
+    }
+
+    private static String safeLabel(String label) {
+        String safe = (label == null ? "Application" : label)
+                .replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+        if (safe.isEmpty()) safe = "Application";
+        return safe.length() > 64 ? safe.substring(0, 64).trim() : safe;
     }
 
     private static void dispatchOne(MainActivity host) {
