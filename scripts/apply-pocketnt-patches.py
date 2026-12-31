@@ -151,10 +151,16 @@ def patch_resources(source: Path) -> None:
 def copy_xanaos_integration_files(source: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     java_source = root / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    screen_profile_source = root / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_source = root / "xanaos/app/res/values/xanaos_android_apps.xml"
     java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    screen_profile_target = source / "app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_target = source / "app/res/values/xanaos_android_apps.xml"
-    for origin, target in ((java_source, java_target), (strings_source, strings_target)):
+    for origin, target in (
+        (java_source, java_target),
+        (screen_profile_source, screen_profile_target),
+        (strings_source, strings_target),
+    ):
         if not origin.is_file():
             raise SystemExit(f"Fichier d'intégration XanaOS manquant : {origin}")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -167,6 +173,54 @@ def patch_java(source: Path) -> None:
         "MainActivity.java": [
             ('return p.getInt("lies", p.getBoolean("turns", false) ? 2 : 0);  // "turns": until 0.2.8',
              'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
+            ('.putInt(PREF_DISPLAY_SCALE, chosen[0])',
+             '.putInt(profile + PREF_DISPLAY_SCALE, chosen[0])'),
+            ('.putBoolean(PREF_SMOOTH_ZOOM, smooth)',
+             '.putBoolean(profile + PREF_SMOOTH_ZOOM, smooth)'),
+            ('.putBoolean("display_stretch", stretchBox.isChecked())',
+             '.putBoolean(profile + "display_stretch", stretchBox.isChecked())'),
+            ('.putBoolean(PREF_ZOOM, zoomBox.isChecked())',
+             '.putBoolean(profile + PREF_ZOOM, zoomBox.isChecked())'),
+            ('.putBoolean("stay clear", clearBox.isChecked())',
+             '.putBoolean(profile + "stay clear", clearBox.isChecked())'),
+        ],
+        "PanelActivity.java": [
+            ('int pct = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_DISPLAY_SCALE, 0);',
+             'int pct = displayValue(PREF_DISPLAY_SCALE, 0);'),
+            ('return getSharedPreferences("app", MODE_PRIVATE).getBoolean("display_stretch", false);',
+             'return displayValue("display_stretch", false);'),
+            ('return getSharedPreferences("app", MODE_PRIVATE).getBoolean(PREF_SMOOTH_ZOOM, true);',
+             'return displayValue(PREF_SMOOTH_ZOOM, true);'),
+            ('return getSharedPreferences("app", MODE_PRIVATE).getBoolean(PREF_ZOOM, true);',
+             'return displayValue(PREF_ZOOM, true);'),
+            ('return getSharedPreferences("app", MODE_PRIVATE).getBoolean("stay clear", false);',
+             'return displayValue("stay clear", false);'),
+            ('return portrait() ? "portrait " : "landscape ";',
+             'return XanaosScreenProfile.prefix(this) + (portrait() ? "portrait " : "landscape ");'),
+            ('return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));',
+             'String profile = displayProfile();\n        String legacy = portrait() ? "portrait " : "landscape ";\n        return prefs.getInt(profile + key, prefs.getInt(legacy + key, prefs.getInt(key, fallback)));'),
+            ('''    protected int displayValue(String key, int fallback) {
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        String profile = displayProfile();
+        String legacy = portrait() ? "portrait " : "landscape ";
+        return prefs.getInt(profile + key, prefs.getInt(legacy + key, prefs.getInt(key, fallback)));
+    }
+''',
+             '''    protected int displayValue(String key, int fallback) {
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        String profile = displayProfile();
+        String legacy = portrait() ? "portrait " : "landscape ";
+        return prefs.getInt(profile + key, prefs.getInt(legacy + key, prefs.getInt(key, fallback)));
+    }
+
+    /** Reads screen-specific booleans while retaining preferences from older versions. */
+    protected boolean displayValue(String key, boolean fallback) {
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        String profile = displayProfile();
+        String legacy = portrait() ? "portrait " : "landscape ";
+        return prefs.getBoolean(profile + key, prefs.getBoolean(legacy + key, prefs.getBoolean(key, fallback)));
+    }
+'''),
         ],
         "Updates.java": [
             ('private static final String REPO = "everettjf/PocketNT";',
