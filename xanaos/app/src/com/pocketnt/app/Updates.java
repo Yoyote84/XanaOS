@@ -398,6 +398,11 @@ final class Updates {
         return hex.toString();
     }
 
+    /** Keeps PocketNT's package-visible bounded reader used by its Windows setup catalogue. */
+    static String read(String address) throws IOException {
+        return read(address, MAX_NOTES);
+    }
+
     private static String read(String address, int limit) throws IOException {
         HttpURLConnection connection = open(address);
         try {
