@@ -65,6 +65,31 @@ def main() -> None:
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").is_file()
+    for path in (
+        "xanaos/app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java",
+        "xanaos/app/src/com/pocketnt/app/AndroidWindowFrameStore.java",
+        "xanaos/app/src/com/pocketnt/app/AndroidWindowService.java",
+        "xanaos/app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java",
+        "xanaos/app/res/values/xanaos_android_windows.xml",
+        "xanaos/app/res/xml/xanaos_accessibility_service.xml",
+        "xanaos/windows/XanaOSAndroidWindow.cpp",
+    ):
+        assert (ROOT / path).is_file(), "Missing Android native-window integration source: " + path
+    window_provider = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java").read_text(encoding="utf-8")
+    frame_store = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowFrameStore.java").read_text(encoding="utf-8")
+    window_service = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowService.java").read_text(encoding="utf-8")
+    accessibility = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java").read_text(encoding="utf-8")
+    native_helper = (ROOT / "xanaos/windows/XanaOSAndroidWindow.cpp").read_text(encoding="utf-8")
+    for feature in ("createVirtualDisplay(", "setLaunchDisplayId(displayId)", "isActivityStartAllowedOnDisplay", "setSurface(output)"):
+        assert feature in window_provider, "VirtualDisplay provider is incomplete: " + feature
+    for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
+        assert feature in frame_store, "Shared Android frame store is incomplete: " + feature
+    for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\""):
+        assert feature in window_service, "Android window service is incomplete: " + feature
+    for feature in ("setDisplayId(displayId)", "dispatchGesture(", "canPerformGestures"):
+        assert feature in accessibility, "Touch routing service is incomplete: " + feature
+    for feature in ("CreateWindowExW", "CreateFileMappingW", "StretchDIBits", "WM_LBUTTONDOWN", "WM_SIZE"):
+        assert feature in native_helper, "Win32 app-window helper is incomplete: " + feature
     window_host = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
     window_surface = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
     for feature in ("interface Provider", "open(ComponentName", "dispatchMotionEvent", "dispatchKeyEvent", "provider.launch", "provider.resize", "provider.focus"):
