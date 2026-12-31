@@ -17,7 +17,7 @@ python3 "$ROOT/scripts/verify-patched-source.py" "$SOURCE" --config "$CONFIG"
 # Build the small ARM64 Windows GUI process that owns a real PocketNT HWND for each Android app.
 command -v zig >/dev/null || { echo "zig est requis pour compiler XanaOSAndroid.exe." >&2; exit 1; }
 mkdir -p "$SOURCE/build/guest"
-zig c++ -std=c++20 -target aarch64-windows-gnu -O2 -s -municode \
+zig c++ -std=c++20 -target aarch64-windows-gnu -O2 -s -fno-exceptions -fno-rtti -municode \
   -Wl,--subsystem,windows -DUNICODE -D_UNICODE \
   -Wall -Wno-unused-parameter -Wno-missing-field-initializers \
   -o "$SOURCE/build/guest/xanaosandroid.exe" \
