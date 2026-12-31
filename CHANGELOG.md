@@ -1,5 +1,16 @@
 # Historique XanaOS
 
+## 0.2.1
+
+- Remplace le téléchargement via navigateur par un programme de mise à jour intégré aux releases publiques XanaOS.
+- Recherche la dernière release stable du dépôt GitHub public et compare les versions sémantiques.
+- Télécharge l’APK dans le cache avec progression et possibilité d’annuler.
+- Vérifie SHA-256, identifiant de paquet et version de l’APK avant installation.
+- Prépare une session PackageInstaller et laisse Android afficher sa confirmation.
+- Demande l’autorisation Android d’installer les mises à jour provenant de XanaOS.
+- Publie SHA256SUMS.txt avec chaque APK officielle pour les vérifications et les récupérations.
+- Conserve l’APK de chaque version dans les Releases GitHub comme support d’installation propre.
+
 ## 0.2.0
 
 - Mise à jour du moteur PocketNT vers la version stable v0.5.5.
@@ -8,7 +19,6 @@
 - Diagnostic des manettes Bluetooth/USB, affichage des sources, axes, boutons et test de vibration.
 - Filtre amont des manettes assoupli pour ne plus exiger uniquement KEYCODE_BUTTON_A.
 - Vérifications de compilation étendues au catalogue, aux raccourcis et au diagnostic des manettes.
-
 
 ## 0.1.0
 
