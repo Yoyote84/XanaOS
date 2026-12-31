@@ -30,6 +30,7 @@ def main() -> None:
     updates = (src / "app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
     main_activity = (src / "app/src/com/pocketnt/app/MainActivity.java").read_text(encoding="utf-8")
     panel_activity = (src / "app/src/com/pocketnt/app/PanelActivity.java").read_text(encoding="utf-8")
+    panel_view = (src / "app/src/com/pocketnt/app/PanelView.java").read_text(encoding="utf-8")
     screen_profile = (src / "app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
     about = (src / "app/src/com/pocketnt/app/About.java").read_text(encoding="utf-8")
     strings = (src / "app/res/values/strings.xml").read_text(encoding="utf-8")
@@ -85,6 +86,11 @@ def main() -> None:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
     if "XanaosScreenProfile.prefix(this)" not in panel_activity:
         raise SystemExit("Les préférences PocketNT ne sont pas séparées entre écran intérieur et couverture.")
+    if "panel.screenProfile(displayProfile())" not in main_activity:
+        raise SystemExit("L'activité principale ne bascule pas le profil de vue au changement d'écran.")
+    for key in ("viewport_zoom", "viewport_pan_x", "viewport_pan_y"):
+        if key not in panel_view:
+            raise SystemExit("Le zoom/cadrage tactile n'est pas mémorisé par écran : " + key)
     for call in ("panel.setSmoothWhenZoomed(savedSmoothZoom())", "panel.setStretched(savedStretch())", "panel.setZoomable(savedZoom())"):
         if call not in main_activity:
             raise SystemExit("Le profil visuel de l'écran actif n'est pas rechargé après pliage/dépliage : " + call)
