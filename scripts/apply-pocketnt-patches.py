@@ -175,11 +175,17 @@ def patch_java(source: Path) -> None:
              'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
             ('''        panel.typingHeight(typingHeight());
         panel.post(this::onSize);''',
-             '''        panel.setSmoothWhenZoomed(savedSmoothZoom());
+             '''        panel.screenProfile(displayProfile());
+        panel.setSmoothWhenZoomed(savedSmoothZoom());
         panel.setStretched(savedStretch());
         panel.setZoomable(savedZoom());
         panel.typingHeight(typingHeight());
         panel.post(this::onSize);'''),
+            ('''        panel.typingHeight(typingHeight());
+        makeBar();''',
+             '''        panel.screenProfile(displayProfile());
+        panel.typingHeight(typingHeight());
+        makeBar();'''),
             ('.putInt(PREF_DISPLAY_SCALE, chosen[0])',
              '.putInt(profile + PREF_DISPLAY_SCALE, chosen[0])'),
             ('.putBoolean(PREF_SMOOTH_ZOOM, smooth)',
@@ -190,6 +196,40 @@ def patch_java(source: Path) -> None:
              '.putBoolean(profile + PREF_ZOOM, zoomBox.isChecked())'),
             ('.putBoolean("stay clear", clearBox.isChecked())',
              '.putBoolean(profile + "stay clear", clearBox.isChecked())'),
+        ],
+        "PanelView.java": [
+            ('private float zoom = 1, panX, panY;',
+             'private float zoom = 1, panX, panY;\n    private String screenProfile;'),
+            ('''    void setSmoothWhenZoomed(boolean smooth) {
+        if (smoothWhenZoomed == smooth) return;
+        smoothWhenZoomed = smooth;
+        invalidate();
+    }
+''',
+             '''    void setSmoothWhenZoomed(boolean smooth) {
+        if (smoothWhenZoomed == smooth) return;
+        smoothWhenZoomed = smooth;
+        invalidate();
+    }
+
+    /** Saves and restores the zoom and pan for the active physical panel. */
+    void screenProfile(String nextProfile) {
+        if (nextProfile == null || nextProfile.equals(screenProfile)) return;
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences("app", Context.MODE_PRIVATE);
+        if (screenProfile != null) {
+            prefs.edit()
+                    .putFloat(screenProfile + "viewport_zoom", zoom)
+                    .putFloat(screenProfile + "viewport_pan_x", panX)
+                    .putFloat(screenProfile + "viewport_pan_y", panY)
+                    .apply();
+        }
+        screenProfile = nextProfile;
+        zoom = Math.max(1f, Math.min(5f, prefs.getFloat(screenProfile + "viewport_zoom", 1f)));
+        panX = prefs.getFloat(screenProfile + "viewport_pan_x", 0f);
+        panY = prefs.getFloat(screenProfile + "viewport_pan_y", 0f);
+        invalidate();
+    }
+'''),
         ],
         "PanelActivity.java": [
             ('int pct = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_DISPLAY_SCALE, 0);',
