@@ -88,6 +88,8 @@ def main() -> None:
         raise SystemExit("Les préférences PocketNT ne sont pas séparées entre écran intérieur et couverture.")
     if "panel.screenProfile(displayProfile())" not in main_activity:
         raise SystemExit("L'activité principale ne bascule pas le profil de vue au changement d'écran.")
+    if "panel.screenProfile(displayProfile())" not in panel_activity:
+        raise SystemExit("Le profil actif doit aussi être restauré au retour de l'application au premier plan.")
     for key in ("viewport_zoom", "viewport_pan_x", "viewport_pan_y"):
         if key not in panel_view:
             raise SystemExit("Le zoom/cadrage tactile n'est pas mémorisé par écran : " + key)
