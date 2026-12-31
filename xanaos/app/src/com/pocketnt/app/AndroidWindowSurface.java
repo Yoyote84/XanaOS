@@ -97,21 +97,6 @@ final class AndroidWindowSurface implements AutoCloseable {
         return reader.getHeight();
     }
 
-    /**
-     * Replaces the output surface. The caller must resize/rebind the associated
-     * VirtualDisplay to the returned Surface before closing the old one.
-     */
-    synchronized Surface replace(int width, int height) {
-        ensureOpen();
-        validateSize(width, height);
-        ImageReader next = createReader(width, height);
-        ImageReader previous = reader;
-        reader = next;
-        previous.setOnImageAvailableListener(null, null);
-        previous.close();
-        return next.getSurface();
-    }
-
     private void receiveLatest(ImageReader source) {
         if (closed.get()) return;
         Image image = null;
