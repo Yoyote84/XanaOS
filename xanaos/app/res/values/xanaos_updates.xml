@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xanaos_update_permission_title">Autoriser l’installation des mises à jour</string>
+    <string name="xanaos_update_permission_message">Android doit autoriser XanaOS à demander l’installation de ses propres mises à jour. Active « Autoriser depuis cette source », reviens dans XanaOS puis relance la mise à jour.</string>
+    <string name="xanaos_update_open_settings">Ouvrir les paramètres Android</string>
+    <string name="xanaos_update_settings_failed">Impossible d’ouvrir les paramètres d’installation Android.</string>
+    <string name="xanaos_update_downloading">Mise à jour de XanaOS</string>
+    <string name="xanaos_update_preparing">Téléchargement et vérification de l’APK…</string>
+    <string name="xanaos_update_failed_title">Mise à jour impossible</string>
+    <string name="xanaos_update_failed_message">XanaOS n’a pas pu télécharger ou vérifier la mise à jour : %1$s</string>
+    <string name="xanaos_update_install_started">Version %1$s téléchargée. Android va afficher la confirmation d’installation.</string>
+    <string name="xanaos_update_install_failed">Impossible de préparer l’installation Android : %1$s</string>
+    <string name="xanaos_update_open_installer_failed">Android n’a pas pu ouvrir la confirmation d’installation.</string>
+    <string name="xanaos_update_install_success">Mise à jour XanaOS installée.</string>
+    <string name="xanaos_update_install_error">L’installation de XanaOS a échoué : %1$s</string>
+</resources>
