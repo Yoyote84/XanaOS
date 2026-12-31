@@ -81,7 +81,10 @@ def main() -> None:
     assert "Galaxy Z Flip6" in readme
     assert "application d’accueil par défaut" in readme
     assert "Applications Android" in readme
-    assert "Windows, Android et Favoris" in readme
+    assert "catalogue à trois onglets" in readme
+    assert "**Windows**" in readme
+    assert "**Android**" in readme
+    assert "**Favoris**" in readme
     assert "gestion des applications Android" in readme
     assert "Diagnostic manettes" in readme
     assert "Chromebook" not in readme
