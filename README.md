@@ -9,6 +9,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
 - catalogue des applications Android lançables, accessible depuis le menu PocketNT ;
+- profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
 - reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
 - compilation et publication de l’APK XanaOS après validation.
