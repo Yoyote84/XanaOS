@@ -64,7 +64,6 @@ final class AndroidAppBridge {
             throw new IOException("Le bureau XanaOS n'est pas actif.");
         }
         String safeLabel = safeLabel(label);
-        String safeLabel = safeLabel(label);
         String command = "C:\\Windows\\System32\\XanaOSAndroid.exe\t"
                 + packageName + "\t" + component.flattenToString() + "\t" + safeLabel;
         try {
@@ -81,8 +80,6 @@ final class AndroidAppBridge {
                 || !packageName.equals(component.getPackageName())) {
             throw new IOException("Identifiant ou composant Android invalide.");
         }
-        if (!safePackage(packageName)) throw new IOException("Identifiant d’application invalide.");
-
         File root = new File(context.getFilesDir(), "rootfs");
         File desktopFolder = new File(root, "Users/user/Desktop");
         ensureDirectory(desktopFolder);
