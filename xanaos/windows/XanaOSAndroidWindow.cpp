@@ -365,6 +365,8 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             app->icon = nullptr;
         }
         DeleteFileW(app->iconPath.c_str());
+        DeleteFileW(app->framePath.c_str());
+        DeleteFileW(app->eventsPath.c_str());
         PostQuitMessage(0);
         return 0;
     default:
