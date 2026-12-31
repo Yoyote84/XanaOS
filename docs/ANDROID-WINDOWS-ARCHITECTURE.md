@@ -1,171 +1,140 @@
-# Fenêtres Android intégrées au bureau PocketNT — architecture
+# Fenêtres Android intégrées au bureau PocketNT
 
-État : étude d'architecture, aucun rendu Android intégré n'est encore implémenté.
+## État de réalisation
 
-## Objectif produit
+La première tranche d'intégration est maintenant dans la branche XanaOS :
 
-Une application Android doit apparaître comme une fenêtre du bureau Windows PocketNT :
-- cadre, barre de titre, déplacement, redimensionnement, réduction, maximisation et fermeture gérés par le bureau ;
-- entrée dans la liste des fenêtres et le sélecteur Alt+Tab de PocketNT ;
-- icône et nom Android affichés dans la barre des tâches ;
-- clics, clavier, souris, tactile, presse-papiers et audio transmis à l'application Android ;
-- catalogue Android permettant lancement, paramètres et désinstallation via les écrans système Android.
+- un helper Windows ARM64 normal crée une fenêtre Win32 de premier niveau par application Android ;
+- PocketNT gère cette fenêtre avec son gestionnaire Win32 habituel : cadre, barre de titre, déplacement, redimensionnement, ordre Z, barre des tâches et Alt+Tab ;
+- XanaOS crée un écran virtuel Android par application et lance l'activité explicitement sur cet écran lorsque Android l'autorise ;
+- les images de l'écran virtuel sont capturées par `ImageReader`, converties en BGRA et partagées avec le helper Win32 par un fichier mappé ;
+- les clics, glissements, appuis longs et défilements peuvent être transmis via un service d'accessibilité que l'utilisateur doit activer volontairement.
 
-Il ne faut pas présenter une simple activité Android lancée au-dessus de PocketNT comme une fenêtre intégrée. Le comportement actuel reste le mode de compatibilité jusqu'à validation du compositeur.
+Ce n'est plus une simple activité Android placée au-dessus du bureau. La fenêtre visible est une **vraie fenêtre Win32 PocketNT**, dont le contenu est alimenté par l'application Android. Cependant, cette première version reste un prototype de compatibilité : la disponibilité des écrans secondaires varie selon les versions d'Android et les constructeurs. Le fonctionnement sur le SM-F741B réel n'a pas encore été validé.
 
-## Constat sur les deux moteurs
+## Pourquoi aucun patch de win32k n'est requis pour cette première version
 
-### PocketNT
+PocketNT possède déjà un gestionnaire Win32 complet :
+- `kernel/src/win32k/window.hpp` définit les fenêtres et leurs surfaces ;
+- `kernel/src/win32k/host.cpp` compose les fenêtres dans l'ordre Z ;
+- `shell/*.cpp` gère les fenêtres de bureau, la barre des tâches et la sélection des fenêtres ;
+- `Link.java` transmet la commande `r<TAB>programme<TAB>arguments` au host de la session.
 
-La version épinglée est PocketNT v0.5.5, commit `c104e49b8be613028c0214b36e50373b571dcffe`.
+XanaOS lance donc un programme Windows ARM64 dédié, `XanaOSAndroid.exe`, au lieu d'inventer une pseudo-fenêtre dans une surcouche Android. Le helper crée un `HWND` normal. Cela lui donne automatiquement le comportement de fenêtre PocketNT (barre de titre, déplacement, redimensionnement, ordre Z, entrée dans le shell et Alt+Tab), sans PID Windows factice attribué à l'application Android.
 
-- `kernel/src/win32k/window.hpp` définit les fenêtres Win32 et leurs surfaces.
-- `kernel/src/win32k/host.cpp` compose les surfaces dans le framebuffer de la session.
-- `kernel/src/win32k/view.cpp` gère les vues séparées de certaines fenêtres Windows.
-- `app/src/com/pocketnt/app/Link.java` reçoit le framebuffer partagé, les rectangles modifiés, les événements de fenêtres et transmet les entrées au processus hôte.
-- `app/src/com/pocketnt/app/PanelView.java` affiche le framebuffer et convertit les gestes en coordonnées Windows.
-- `app/src/com/pocketnt/app/PanelActivity.java` héberge le panneau Android.
+Le helper Windows s'occupe du chrome et du rendu client. Android reste responsable de l'exécution réelle de l'application, de ses données, de ses autorisations et de son cycle de vie.
 
-La composition Windows est donc le point d'intégration à préserver. Le catalogue Android existant (`AndroidAppsActivity`, `AndroidAppBridge`) ne fait aujourd'hui que lancer une activité Android séparée.
-
-### Dextop
-
-Dextop est le meilleur modèle technique à étudier, pas un composant à copier aveuglément :
-- `TaskBridge.kt` observe les tâches Android et pilote leur focus, leurs bounds, leur mode de fenêtre et leur déplacement entre écrans à travers un runtime privilégié.
-- `CompositedWindowShell.kt` décrit explicitement son modèle : une fenêtre Android par application, une VirtualDisplay privée par tâche, la sortie rendue dans une TextureView, et l'injection des entrées dans l'écran virtuel.
-- son runtime privilégié embarqué utilise des services système Android et des appels réfléchis dont les signatures varient selon les versions.
-
-Références : https://github.com/NarYuki/Dextop
-
-Dextop réalise déjà la partie Android (tâches, écrans virtuels, surfaces et entrées). Il ne fournit pas directement une fenêtre Win32 dans le compositeur PocketNT : cette jonction reste à développer.
-
-### DSA
-
-Desktop Subsystem for Android est une référence de comportement (fenêtres par application, icônes, barre des tâches, Alt+Tab, installateur et notifications), mais son architecture actuelle exécute Android dans une VM sur Windows 11. Ce n'est pas le bon moteur à embarquer dans XanaOS, où Android est déjà le système hôte.
-
-Référence : https://github.com/thisisthepy/desktop-subsystem-for-android
-
-## Architecture cible
+## Flux de fonctionnement
 
 ```text
-PocketNT / Windows shell
-  Start · taskbar · Alt+Tab · Explorer · fenêtres Win32
-                     |
-             Win32 window manager
-                     |
-       fenêtre synthétique Android (HWND)
-                     |
-        surface Android hébergée / frame stream
-                     |
-             XanaOS AndroidWindowService
-               |                 |
-       Dextop TaskBridge    VirtualDisplay
-       / privilèges         + Surface output
-               |                 |
-          ActivityTaskManager / Android app task
-                     |
-              vraie application Android
+Catalogue Android XanaOS
+       |
+       | package + activité + nom
+       v
+Link.java -> commande Windows r<TAB>...
+       |
+       v
+Windows ARM64 / XanaOSAndroid.exe
+       |
+       +--> crée un HWND normal dans PocketNT
+       |
+       +--> écrit une demande dans C:\ProgramData\XanaOS\windows
+                                  |
+                                  v
+                         AndroidWindowService
+                                  |
+                                  v
+                      AndroidVirtualDisplayProvider
+                                  |
+                         VirtualDisplay Android
+                                  |
+                      activité Android ciblée
+                                  |
+                         ImageReader RGBA
+                                  |
+                        AndroidWindowFrameStore
+                                  |
+                    fichier d'image partagé BGRA
+                                  |
+                                  v
+                      XanaOSAndroid.exe / GDI
+                                  |
+                                  v
+                    vraie fenêtre Win32 PocketNT
 ```
 
-La fenêtre Android synthétique est un objet de fenêtre géré par win32k, pas un faux exécutable Windows. Le HWND sert à l'ordre Z, aux bounds, au focus et à l'intégration shell ; le contenu provient de la surface de l'application Android.
+Le helper crée les fichiers `.req`, `.events` et `.frame` dans le disque C: virtuel. Le processus Android XanaOS les surveille, crée l'écran virtuel, lance l'activité, copie les images et relaie les gestes. Le fichier d'image garde une taille fixe (1920×1600 maximum) et utilise un numéro de séquence pour éviter d'afficher une trame pendant son écriture.
 
-### Canal image
+## Fichiers ajoutés
 
-Deux implémentations doivent être comparées par un prototype :
+### Android
 
-1. **Import de surface / GPU** (objectif) : fournir la surface de sortie Android au compositeur hôte et l'importer en texture Vulkan, sans readback CPU. C'est la voie à privilégier pour la latence et la batterie, mais elle exige une passerelle SurfaceControl/BufferQueue compatible avec le processus hôte et le pilote PocketNT.
-2. **ImageReader / mémoire partagée** (prototype de validation) : lire les images de la VirtualDisplay, convertir/copier les buffers vers un framebuffer partagé, puis laisser le host les composer. Plus simple à diagnostiquer, mais coûteux en bande passante et en copies ; ne pas en faire la solution finale sans mesures.
+- `AndroidWindowHost.java` : contrat de fenêtres et cycle de vie (ouverture, redimensionnement, focus, fermeture, événements).
+- `AndroidVirtualDisplayProvider.java` : création d'un écran virtuel public avec les API Android, lancement de l'activité avec `ActivityOptions.setLaunchDisplayId()`, redimensionnement et destruction.
+- `AndroidWindowSurface.java` : capture RGBA par `ImageReader` avec deux buffers maximum.
+- `AndroidWindowFrameStore.java` : conversion RGBA → BGRA et publication des images dans le fichier partagé.
+- `AndroidWindowService.java` : lecture des demandes et événements Windows, lancement des activités, relayage des images et gestion des gestes.
+- `XanaOSInputAccessibilityService.java` : routage tactile facultatif vers l'écran virtuel.
 
-Ne pas placer une TextureView opaque au-dessus de PanelView comme solution finale : elle serait toujours au-dessus des fenêtres Windows et ne respecterait pas l'ordre Z du bureau. Elle peut seulement servir à valider le lancement et l'affichage initial.
+### Windows / PocketNT
 
-### Canal entrée
+- `xanaos/windows/XanaOSAndroidWindow.cpp` : helper Win32 ARM64. Il crée la vraie fenêtre, lit le fichier d'image partagé et relaie les événements souris/clavier vers XanaOS.
+- `scripts/build-xanaos.sh` compile ce helper avec Zig avant la compilation APK.
+- `scripts/apply-pocketnt-patches.py` copie le helper comme asset APK, l'installe dans `C:\Windows\System32\XanaOSAndroid.exe`, ajoute le service d'accessibilité et copie les classes Android.
 
-Le gestionnaire de fenêtres Windows conserve la géométrie et les interactions de fenêtre. Pour la zone cliente de la fenêtre Android :
-- convertir coordonnées écran PocketNT → coordonnées client → coordonnées VirtualDisplay ;
-- transmettre MotionEvent multi-touch, souris avec hover/boutons/molette, clavier et IME au task Android ;
-- changer le focus Android quand le HWND devient la fenêtre de premier plan ;
-- transférer les raccourcis globaux Windows au shell avant de les envoyer à l'application ;
-- gérer capture souris, composition clavier, rotation et changement de DPI.
+## Autorisations et limites réelles
 
-Le chemin d'injection Dextop est une référence, mais doit être isolé derrière une interface XanaOS. Les appels cachés et privilèges doivent être vérifiés sur Android 17 / One UI du SM-F741B ; ne pas supposer que les API de Dextop sont stables ou publiques.
+### Écran virtuel
 
-## Modifications de code nécessaires
+XanaOS utilise les API publiques `DisplayManager.createVirtualDisplay()` et `ActivityOptions.setLaunchDisplayId()`. Il vérifie `ActivityManager.isActivityStartAllowedOnDisplay()` avant de tenter le lancement. Il n'y a pas d'accès root implicite, pas de permission cachée ajoutée et pas de contournement de sécurité.
 
-### Android / Java-Kotlin
+Android ou One UI peut refuser le lancement d'une application tierce sur un écran virtuel non privilégié. Dans ce cas, le helper Windows affiche un message d'échec. Certaines applications peuvent également refuser le redimensionnement, les écrans secondaires ou la capture d'écran (par exemple les interfaces protégées par `FLAG_SECURE`, les contenus DRM ou certaines applications bancaires).
 
-1. Créer `AndroidWindowService` : cycle de vie, liste des fenêtres, focus, fermeture, redimensionnement, reprise après recréation d'activité.
-2. Créer `AndroidTaskController` : interface abstraite pour lister/lancer/placer/fermer les tâches Android. Implémentation initiale via le runtime privilégié adapté de Dextop ; implémentation de repli qui lance une activité normalement.
-3. Créer `AndroidVirtualDisplay` : une sortie par fenêtre Android, dimensions et DPI alignés sur le client Win32, destruction propre après fermeture.
-4. Créer `AndroidSurfaceBridge` : transport des frames vers PocketNT (GPU d'abord, ImageReader pour POC).
-5. Étendre `AndroidAppBridge` : commandes structurées (launch, resize, focus, minimize, restore, close, list) et identifiants de fenêtre, sans surveiller des fichiers batch comme canal permanent.
-6. Ajouter les états et diagnostics : privilèges disponibles, mode de rendu actif, latence, pertes de frames, tâche Android et displayId.
+Dextop est une référence d'architecture pour les variantes utilisant un runtime shell privilégié. Cette version ne copie pas son code GPL-3.0 et ne prétend pas disposer de ses privilèges. Une intégration future d'un runtime de ce type devra être séparée, consentie par l'utilisateur et documentée avec les obligations de licence correspondantes.
 
-### Natif PocketNT / win32k
+### Tactile
 
-1. Ajouter un type de fenêtre hôte Android avec identifiant opaque et métadonnées (package, component, label, icône).
-2. Ajouter une surface cliente externe dont les buffers sont mis à jour sans bloquer le thread de composition.
-3. Étendre le protocole local de `host.cpp` / `Link.java` pour créer, mettre à jour, déplacer, focaliser et détruire une fenêtre Android.
-4. Composer cette surface dans le même ordre Z que les fenêtres Win32, en respectant clipping, transparence, invalidation et redimensionnement.
-5. Exposer les événements d'entrée et les changements de focus vers le service Android.
-6. Étendre le shell Windows (`pntshell.exe`) pour afficher les icônes Android dans la barre des tâches, le sélecteur de fenêtres et le menu contextuel.
+Le tactile passe par le service d'accessibilité **Contrôle tactile XanaOS**. L'utilisateur doit l'activer manuellement dans Paramètres Android → Accessibilité. Le service demande le droit d'envoyer des gestes, mais `canRetrieveWindowContent=false` : il ne lit pas le contenu des écrans.
 
-Les structures Win32 existantes doivent rester compatibles. Ne pas attribuer un PID Windows fictif à une application Android ; l'identité Android reste un champ distinct.
+Le prototype transmet les clics, glissements, appuis longs et défilements sous forme de gestes tactiles sur l'ID d'écran Android ciblé. Le multitouch, le stylet, le hover précis et la capture de souris ne sont pas encore implémentés.
 
-## Découpage de réalisation
+### Clavier, presse-papiers, audio et icônes
 
-### Phase 0 — prototype de faisabilité (sans modifier le rendu Win32)
+- **Clavier / IME :** les événements Windows sont détectés, mais ils ne sont pas encore injectés dans l'application Android. Le helper affiche explicitement cette limite. Il faut un canal d'entrée privilégié ou une solution IME intégrée.
+- **Presse-papiers :** pas encore synchronisé entre Windows et Android.
+- **Audio :** l'application Android conserve son routage audio Android ; elle n'est pas encore intégrée au mélangeur audio PocketNT par application.
+- **Icône :** la fenêtre utilise actuellement l'icône générique Windows. Le nom de l'application est transmis comme titre, mais l'icône Android n'est pas encore convertie en icône Win32.
 
-- intégrer/adapter le contrôleur de tâches de Dextop ;
-- créer une VirtualDisplay pour une application Android ;
-- prouver qu'une application choisie démarre sur cet écran et que sa surface est récupérable ;
-- mesurer résolution, DPI, fréquence, latence, consommation et stabilité sur le Z Flip6 ;
-- tester clavier, souris, tactile et fermeture ;
-- vérifier le statut juridique et les licences des portions réutilisées.
+### Rendu et performances
 
-Critère de passage : un flux vidéo stable et des entrées bidirectionnelles sur Android 17 / One UI du SM-F741B, sans root ni privilège non reproductible. Si le runtime privilégié est nécessaire, documenter son autorisation et sa procédure de récupération.
+La première version fait une copie CPU RGBA→BGRA dans un fichier mappé. C'est volontairement simple à vérifier, mais il y a des copies et une occupation mémoire significatives. Une intégration GPU SurfaceControl/Vulkan serait nécessaire pour viser une fluidité et une autonomie proches d'une fenêtre native. Il faut mesurer la fréquence réelle, la latence, la chaleur et l'autonomie sur le téléphone avant d'augmenter la limite de fenêtres.
 
-### Phase 1 — fenêtre synthétique PocketNT
+## Utilisation dans XanaOS
 
-- ajouter le protocole de fenêtre Android et le compositeur de surface ;
-- faire apparaître une application Android dans le bureau comme une fenêtre de premier plan ;
-- valider déplacement, resize, ordre Z et fermeture ;
-- conserver le lancement natif séparé comme solution de repli.
+1. Ouvrir PocketNT → Applications Android.
+2. Appuyer sur une application : XanaOS demande à PocketNT de créer un helper Win32 pour cette application.
+3. Si Android accepte l'écran virtuel et le lancement, la fenêtre apparaît dans le bureau Windows.
+4. Redimensionner ou déplacer la fenêtre avec les interactions normales de PocketNT.
+5. Pour le tactile, cliquer sur **Activer le contrôle tactile** dans le catalogue et activer le service XanaOS dans les paramètres Accessibilité.
+6. Fermer la fenêtre par sa commande Windows habituelle.
 
-### Phase 2 — intégration shell
+Un appui long dans le catalogue conserve les actions de gestion : paramètres Android, désinstallation confirmée par Android, favori et raccourci de bureau. Les raccourcis nouvellement créés exécutent le même helper Windows.
 
-- barre des tâches, Alt+Tab, icônes, menu contextuel, raccourcis ;
-- paramètres et désinstallation via Android ;
-- notifications et presse-papiers si les API et permissions le permettent.
+## Validation restante avant de déclarer la fonction stable
 
-### Phase 3 — durcissement
+- compiler le helper Windows ARM64 et l'APK dans GitHub Actions ;
+- installer l'APK sur le SM-F741B et vérifier que One UI autorise la création d'un écran virtuel public ;
+- lancer une application Android ordinaire puis vérifier que ses images arrivent dans le HWND ;
+- vérifier déplacement, redimensionnement, z-order, barre des tâches, Alt+Tab et fermeture ;
+- activer volontairement le service d'accessibilité puis tester clic, glissement, appui long et scroll ;
+- tester 2 à 4 fenêtres, stabilité du fichier partagé, consommation RAM, latence, température et batterie.
 
-- multi-fenêtres, rotation, FlexWindow, veille/reprise, perte du service, mises à jour Android ;
-- tests de charge, mémoire, batterie, sécurité et compatibilité des applications protégées ;
-- documentation et tests automatisés.
+La compilation CI prouve que le code compile et que les composants sont empaquetés ; elle ne remplace pas ces tests matériels.
 
-## Code présent dans XanaOS après la première tranche
+## Références techniques
 
-- `xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java` définit le contrat du fournisseur privilégié et gère le cycle de vie des fenêtres (ouvrir, redimensionner, focaliser, transmettre clavier/souris, fermer). Il refuse de prétendre qu'une fenêtre intégrée existe si aucun fournisseur réel n'est disponible.
-- `xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java` crée une sortie `ImageReader` RGBA_8888 limitée à deux images, récupère la dernière trame, copie les pixels avec leurs strides et libère immédiatement le buffer Android. C'est le chemin CPU de preuve de faisabilité, pas l'optimisation finale GPU.
-- `scripts/apply-pocketnt-patches.py` copie ces deux fichiers dans la source PocketNT compilée.
-- `scripts/test-project.py` et `scripts/verify-patched-source.py` contrôlent leur présence et les contrats de base.
-
-**Ce code n'active pas encore les fenêtres dans le bureau** : aucun `Provider` concret n'est livré, l'application Android n'est pas encore lancée sur un écran virtuel par XanaOS et le flux d'images n'est pas encore raccordé au framebuffer du compositeur win32k. Le catalogue et le lancement Android actuels restent inchangés.
-
-## Licence de Dextop
-
-Dextop est publié sous GPL-3.0. La présente tranche n'en copie aucun fichier : elle reprend le découpage fonctionnel (contrôle de tâches, écran virtuel, surface et injection) sous forme de contrats XanaOS indépendants. Avant d'intégrer une portion du code Dextop, il faudra vérifier la compatibilité des licences de PocketNT et de XanaOS et respecter les obligations GPL-3.0 (notamment les notices et la fourniture du code source correspondant si un dérivé est distribué).
-
-## Risques et limites à ne pas masquer
-
-- Les API TaskOrganizer, ActivityTaskManager, SurfaceControl et injection d'événements utilisées par les environnements de bureau peuvent être cachées, restreintes ou changer entre versions Android.
-- Certaines applications refusent les écrans virtuels, les fenêtres redimensionnables, les captures d'écran ou l'injection d'entrée (DRM, banques, jeux, FLAG_SECURE, politiques de sécurité).
-- Une surface Android ne devient pas automatiquement une surface Win32 : le pont de rendu et de focus est le cœur du développement.
-- Le rendu par copie CPU peut fonctionner en démonstration mais dégrader fortement fluidité, autonomie et chauffe.
-- Android garde l'autorité sur permissions, installation, désinstallation et cycle de vie des applications.
-
-## État actuel et compatibilité
-
-Le catalogue existant de XanaOS continue de fonctionner comme aujourd'hui : ouverture d'applications Android natives au-dessus du bureau, paramètres, désinstallation système, favoris et raccourcis. Cette architecture ne change pas le comportement existant tant que la fenêtre intégrée n'a pas passé les tests matériels.
-
-La première cible est le Galaxy Z Flip6 SM-F741B, Android 17 / One UI. Les autres appareils ne doivent pas être considérés compatibles sans validation.
+- [PocketNT](https://github.com/everettjf/PocketNT)
+- [Dextop](https://github.com/NarYuki/Dextop) — référence d'architecture des tâches et écrans virtuels, code GPL-3.0 non copié dans cette tranche.
+- [Android ActivityOptions](https://developer.android.com/reference/android/app/ActivityOptions)
+- [Android DisplayManager](https://developer.android.com/reference/android/hardware/display/DisplayManager)
+- [Android GestureDescription](https://developer.android.com/reference/android/accessibilityservice/GestureDescription)
