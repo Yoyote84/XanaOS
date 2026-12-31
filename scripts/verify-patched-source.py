@@ -156,7 +156,8 @@ def main() -> None:
         if feature not in android_window_host:
             raise SystemExit("Le contrat de fenêtres Android est incomplet : " + feature)
     for feature in ("createVirtualDisplay(", "ActivityOptions.makeBasic()", "setLaunchDisplayId(displayId)",
-                    "isActivityStartAllowedOnDisplay", "setSurface(output)", "VIRTUAL_DISPLAY_FLAG_PUBLIC"):
+                    'getMethod("isActivityStartAllowedOnDisplay"', "setSurface(output)",
+                    "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY"):
         if feature not in android_window_provider:
             raise SystemExit("Le fournisseur d'écran virtuel est incomplet : " + feature)
     for feature in ("AndroidWindowFrameStore", "AndroidWindowHost", "AndroidWindowSurface",
@@ -169,7 +170,8 @@ def main() -> None:
             raise SystemExit("Le stockage d'images des fenêtres Windows est incomplet : " + feature)
     if "import java.lang.invoke.VarHandle" in android_window_frame_store or "VarHandle.releaseFence()" in android_window_frame_store:
         raise SystemExit("La barrière mémoire ne doit pas introduire une référence DEX directe non disponible sur API 26.")
-    for feature in ("GestureDescription.Builder()", ".setDisplayId(displayId)", "dispatchGesture("):
+    for feature in ("GestureDescription.Builder()", 'getMethod("setDisplayId", int.class)',
+                    "setDisplay.invoke(builder, displayId)", "dispatchGesture("):
         if feature not in accessibility_service:
             raise SystemExit("Le routage tactile Android est incomplet : " + feature)
     for feature in ('android:canPerformGestures="true"', 'android:canRetrieveWindowContent="false"'):
