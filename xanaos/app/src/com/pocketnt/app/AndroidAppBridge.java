@@ -64,8 +64,9 @@ final class AndroidAppBridge {
             throw new IOException("Le bureau XanaOS n'est pas actif.");
         }
         String safeLabel = safeLabel(label);
-        String command = "C:\\Windows\\System32\\XanaOSAndroid.exe\\t"
-                + packageName + "\\t" + component.flattenToString() + "\\t" + safeLabel;
+        String safeLabel = safeLabel(label);
+        String command = "C:\\Windows\\System32\\XanaOSAndroid.exe\t"
+                + packageName + "\t" + component.flattenToString() + "\t" + safeLabel;
         try {
             host.startWindowsProgram(command);
         } catch (RuntimeException error) {
@@ -90,11 +91,11 @@ final class AndroidAppBridge {
         String suffix = Integer.toHexString((packageName + component.flattenToString()).hashCode());
         File shortcut = new File(desktopFolder, safe + " - Android " + suffix + ".bat");
         String executable = "C:\\Windows\\System32\\XanaOSAndroid.exe";
-        String script = "@echo off\\r\\n"
-                + "start \\\"\\\" \\\"" + executable + "\\\\" "
-                + "\\\"" + packageName + "\\\" "
-                + "\\\"" + component.flattenToString() + "\\\" "
-                + "\\\"" + safe + "\\\"\\r\\n";
+        String script = "@echo off\r\n"
+                + "start \"\" \"" + executable + "\" "
+                + "\"" + packageName + "\" "
+                + "\"" + component.flattenToString() + "\" "
+                + "\"" + safe + "\"\r\n";
         try (FileOutputStream out = new FileOutputStream(shortcut, false)) {
             out.write(script.getBytes(StandardCharsets.US_ASCII));
             out.flush();
