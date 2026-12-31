@@ -115,6 +115,8 @@ final class AndroidWindowSurface implements AutoCloseable {
     private void receiveLatest(ImageReader source) {
         if (closed.get()) return;
         Image image = null;
+        Frame frame = null;
+        Throwable failure = null;
         try {
             image = source.acquireLatestImage();
             if (image == null) return;
@@ -136,12 +138,23 @@ final class AndroidWindowSurface implements AutoCloseable {
             ByteBuffer sourceBytes = plane.getBuffer().duplicate();
             byte[] copy = new byte[sourceBytes.remaining()];
             sourceBytes.get(copy);
-            Frame frame = new Frame(width, height, rowStride, pixelStride, image.getTimestamp(), copy);
-            listener.onFrame(frame);
+            frame = new Frame(width, height, rowStride, pixelStride, image.getTimestamp(), copy);
         } catch (RuntimeException error) {
-            report(error);
+            failure = error;
         } finally {
             if (image != null) image.close();
+        }
+
+        // Release Android's buffer before calling client code, which may forward the
+        // frame to another thread or perform a slow shared-memory copy.
+        if (failure != null) {
+            report(failure);
+        } else if (frame != null && !closed.get()) {
+            try {
+                listener.onFrame(frame);
+            } catch (RuntimeException error) {
+                report(error);
+            }
         }
     }
 
