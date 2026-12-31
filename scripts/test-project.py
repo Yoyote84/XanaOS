@@ -21,12 +21,37 @@ def main() -> None:
     patcher = runpy.run_path(str(ROOT / "scripts/apply-pocketnt-patches.py"), run_name="xanaos_patcher_test")
     require_replace = patcher["require_replace"]
     nested_cases = [
-        ("private float zoom = 1, panX, panY;",
-         "private float zoom = 1, panX, panY;\\n    private String screenProfile;"),
-        ("    void setSmoothWhenZoomed(boolean smooth) {\\n        if (smoothWhenZoomed == smooth) return;\\n        smoothWhenZoomed = smooth;\\n        invalidate();\\n    }",
-         "    void setSmoothWhenZoomed(boolean smooth) {\\n        if (smoothWhenZoomed == smooth) return;\\n        smoothWhenZoomed = smooth;\\n        invalidate();\\n    }\\n\\n    void screenProfile(String nextProfile) { /* profile state */ }"),
-        ("    protected int displayValue(String key, int fallback) {\\n        SharedPreferences prefs = getSharedPreferences(\\"app\\", MODE_PRIVATE);\\n        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));\\n    }",
-         "    protected int displayValue(String key, int fallback) {\\n        SharedPreferences prefs = getSharedPreferences(\\"app\\", MODE_PRIVATE);\\n        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));\\n    }\\n\\n    protected boolean displayValue(String key, boolean fallback) { return fallback; }"),
+        (
+            "private float zoom = 1, panX, panY;",
+            """private float zoom = 1, panX, panY;
+    private String screenProfile;""",
+        ),
+        (
+            """    void setSmoothWhenZoomed(boolean smooth) {
+        if (smoothWhenZoomed == smooth) return;
+        smoothWhenZoomed = smooth;
+        invalidate();
+    }""",
+            """    void setSmoothWhenZoomed(boolean smooth) {
+        if (smoothWhenZoomed == smooth) return;
+        smoothWhenZoomed = smooth;
+        invalidate();
+    }
+
+    void screenProfile(String nextProfile) { /* profile state */ }""",
+        ),
+        (
+            """    protected int displayValue(String key, int fallback) {
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));
+    }""",
+            """    protected int displayValue(String key, int fallback) {
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        return prefs.getInt(displayProfile() + key, prefs.getInt(key, fallback));
+    }
+
+    protected boolean displayValue(String key, boolean fallback) { return fallback; }""",
+        ),
     ]
     for old, new in nested_cases:
         once = require_replace(old, old, new, "idempotence test")
