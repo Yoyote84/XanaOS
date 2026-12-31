@@ -1,6 +1,6 @@
 # Catalogue et gestion des applications Android
 
-Le menu de commandes du bureau Windows ouvre le catalogue **Applications Android** de XanaOS. Le catalogue liste les applications que le système Android rend visibles via les filtres `MAIN` et `LAUNCHER`. Aucune permission globale `QUERY_ALL_PACKAGES` n'est demandée.
+Le menu PocketNT ouvre **Applications Android**, un catalogue avec trois onglets : **Windows**, **Android** et **Favoris**. L'onglet Windows ouvre le catalogue existant de PocketNT qui liste les programmes Windows installés ; l'onglet Android affiche les applications du téléphone ; Favoris filtre les applications Android épinglées. L'onglet Android liste les activités de lancement visibles via les filtres `MAIN` et `LAUNCHER`. Aucune permission globale `QUERY_ALL_PACKAGES` n'est demandée.
 
 ## Utilisation
 

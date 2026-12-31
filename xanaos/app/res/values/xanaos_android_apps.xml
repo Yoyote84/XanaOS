@@ -6,7 +6,8 @@
     <string name="xanaos_android_apps_desktop">Retour au bureau</string>
     <string name="xanaos_android_apps_count">%1$d application(s)</string>
     <string name="xanaos_android_apps_unavailable">Impossible d’ouvrir %1$s.</string>
-    <string name="xanaos_android_apps_all">Toutes</string>
+    <string name="xanaos_android_apps_windows">Windows</string>
+    <string name="xanaos_android_apps_all">Android</string>
     <string name="xanaos_android_apps_favorites">Favoris</string>
     <string name="xanaos_android_apps_open">Ouvrir</string>
     <string name="xanaos_android_apps_settings">Paramètres de l’application</string>

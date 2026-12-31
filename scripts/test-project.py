@@ -71,6 +71,8 @@ def main() -> None:
     assert ".getBounds()" not in screen_profile
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").is_file()
     assert (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").is_file()
+    android_strings = (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
+    assert 'name="xanaos_android_apps_windows">Windows</string>' in android_strings
     assert (ROOT / "docs/DUAL-SCREEN.md").is_file()
     assert (ROOT / "docs/ANDROID-APPS.md").is_file()
     assert (ROOT / ".github/workflows/build-apk.yml").is_file()
@@ -79,6 +81,7 @@ def main() -> None:
     assert "Galaxy Z Flip6" in readme
     assert "application d’accueil par défaut" in readme
     assert "Applications Android" in readme
+    assert "Windows, Android et Favoris" in readme
     assert "gestion des applications Android" in readme
     assert "Diagnostic manettes" in readme
     assert "Chromebook" not in readme

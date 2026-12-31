@@ -120,11 +120,13 @@ def main() -> None:
     if "COVER_MIN_SHORT_LONG_RATIO" not in screen_profile:
         raise SystemExit("La détection du panneau de couverture n'a pas son seuil de ratio.")
 
-    for feature in ("setOnItemLongClickListener", "ACTION_APPLICATION_DETAILS_SETTINGS",
-                    "Intent.ACTION_DELETE", "AndroidAppBridge.createDesktopShortcut"):
+    for feature in ("setOnItemLongClickListener", "new Intent(this, AppsActivity.class)",
+                    "ACTION_APPLICATION_DETAILS_SETTINGS", "Intent.ACTION_DELETE",
+                    "AndroidAppBridge.createDesktopShortcut"):
         if feature not in android_apps:
             raise SystemExit("La gestion Android est incomplète : " + feature)
-    for feature in ("xanaos_android_apps_add_favorite", "xanaos_android_apps_remove_favorite"):
+    for feature in ("xanaos_android_apps_windows", "xanaos_android_apps_add_favorite",
+                    "xanaos_android_apps_remove_favorite"):
         if feature not in xanaos_strings:
             raise SystemExit("Libellé de favori manquant : " + feature)
     for feature in ("Users/user/Desktop", "ProgramData/XanaOS/commands", "getLaunchIntentForPackage", ".bat", "safePackage"):

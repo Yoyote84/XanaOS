@@ -22,7 +22,7 @@ Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS 
 
 ## Applications Android
 
-Depuis le menu PocketNT, **Applications Android** ouvre le catalogue Android. Un appui lance une application ; un appui long donne accès à ses paramètres Android, à sa désinstallation confirmée par Android, aux favoris et à la création d'un raccourci batch sur le bureau Windows. Le raccourci appelle l'hôte XanaOS pour lancer l'application Android : il ne transforme pas celle-ci en programme Win32. La visibilité reste limitée aux activités lanceuses déclarées par Android ; aucun `QUERY_ALL_PACKAGES` n'est demandé. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
+Depuis le menu PocketNT, **Applications Android** ouvre un catalogue à trois onglets : **Windows**, **Android** et **Favoris**. Windows affiche les programmes déjà installés via le catalogue natif de PocketNT ; Android affiche les applications lançables du téléphone. Un appui ouvre l'application Android ; un appui long donne accès à ses paramètres, à sa désinstallation confirmée par Android, aux favoris et à la création d'un raccourci batch sur le bureau Windows. Ce raccourci demande à l'hôte XanaOS de lancer l'application Android : il ne la transforme pas en programme Win32. Le catalogue Android présente les activités lanceuses déclarées par le système et ne demande pas `QUERY_ALL_PACKAGES`. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
 
 ## Manettes Bluetooth et USB
 
