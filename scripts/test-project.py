@@ -71,6 +71,7 @@ def main() -> None:
         assert feature in window_host, "Android window host contract is incomplete: " + feature
     for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage", "rowStride", "pixelStride", "close()"):
         assert feature in window_surface, "Android window frame bridge is incomplete: " + feature
+    assert window_surface.index("if (image != null) image.close();") < window_surface.index("listener.onFrame(frame);"), "Release Android buffers before forwarding frames."
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java").is_file()
