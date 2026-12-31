@@ -70,8 +70,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
 
         final int flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
                 | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
-                | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
-                | DisplayManager.VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH;
+                | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY;
         VirtualDisplay virtual = displays.createVirtualDisplay(
                 "XanaOS-" + component.getPackageName(),
                 width, height, densityDpi, output, flags);
