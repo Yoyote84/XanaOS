@@ -38,6 +38,8 @@ def main() -> None:
     android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
     app_bridge = (src / "app/src/com/pocketnt/app/AndroidAppBridge.java").read_text(encoding="utf-8")
     gamepad_diagnostics = (src / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").read_text(encoding="utf-8")
+    update_receiver = (src / "app/src/com/pocketnt/app/UpdateInstallReceiver.java").read_text(encoding="utf-8")
+    update_strings = (src / "app/res/values/xanaos_updates.xml").read_text(encoding="utf-8")
     gamepads = (src / "app/src/com/pocketnt/app/Gamepads.java").read_text(encoding="utf-8")
 
     required_manifest = [
@@ -76,6 +78,17 @@ def main() -> None:
         raise SystemExit("Le vérificateur de mises à jour ne pointe pas vers XanaOS.")
     if "XanaOS-" not in updates or "PocketNT-" in updates:
         raise SystemExit("Le nom de l'APK téléchargée n'est pas celui de XanaOS.")
+    for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
+                    "canRequestPackageInstalls", "MessageDigest.getInstance", "PackageInstaller"):
+        if feature not in updates:
+            raise SystemExit("Le mécanisme de mise à jour intégré est incomplet : " + feature)
+    for feature in ("STATUS_PENDING_USER_ACTION", "startActivity(confirmation)", "STATUS_SUCCESS"):
+        if feature not in update_receiver:
+            raise SystemExit("Le relais vers l'installateur Android est incomplet : " + feature)
+    for feature in ("xanaos_update_permission_title", "xanaos_update_downloading",
+                    "xanaos_update_install_success"):
+        if feature not in update_strings:
+            raise SystemExit("Libellé du programme de mise à jour absent : " + feature)
     if "https://github.com/Yoyote84/XanaOS" not in about:
         raise SystemExit("La page À propos ne pointe pas vers le dépôt XanaOS.")
     if '<string name="app_name" translatable="false">XanaOS</string>' not in strings:
