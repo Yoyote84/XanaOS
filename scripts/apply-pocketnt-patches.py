@@ -117,6 +117,22 @@ def patch_manifest(source: Path, config: dict) -> None:
             '        <receiver android:name=".UpdateInstallReceiver" android:enabled="true" android:exported="false" />\n    </application>',
             1,
         )
+    if 'android:name=".XanaOSInputAccessibilityService"' not in text:
+        service = '''        <service
+            android:name=".XanaOSInputAccessibilityService"
+            android:label="@string/xanaos_accessibility_service_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/xanaos_accessibility_service" />
+        </service>
+'''
+        text = require_replace(text, "    </application>", service + "    </application>",
+                               "service de contrôle tactile Android")
     path.write_text(text, encoding="utf-8")
 
 
@@ -191,6 +207,12 @@ def copy_xanaos_integration_files(source: Path) -> None:
     update_strings_source = root / "xanaos/app/res/values/xanaos_updates.xml"
     android_window_host_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java"
     android_window_surface_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java"
+    android_virtual_display_source = root / "xanaos/app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java"
+    android_window_frame_store_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowFrameStore.java"
+    android_window_service_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowService.java"
+    accessibility_service_source = root / "xanaos/app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java"
+    android_windows_strings_source = root / "xanaos/app/res/values/xanaos_android_windows.xml"
+    accessibility_xml_source = root / "xanaos/app/res/xml/xanaos_accessibility_service.xml"
     java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
     bridge_target = source / "app/src/com/pocketnt/app/AndroidAppBridge.java"
     diagnostics_target = source / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
@@ -201,6 +223,12 @@ def copy_xanaos_integration_files(source: Path) -> None:
     update_strings_target = source / "app/res/values/xanaos_updates.xml"
     android_window_host_target = source / "app/src/com/pocketnt/app/AndroidWindowHost.java"
     android_window_surface_target = source / "app/src/com/pocketnt/app/AndroidWindowSurface.java"
+    android_virtual_display_target = source / "app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java"
+    android_window_frame_store_target = source / "app/src/com/pocketnt/app/AndroidWindowFrameStore.java"
+    android_window_service_target = source / "app/src/com/pocketnt/app/AndroidWindowService.java"
+    accessibility_service_target = source / "app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java"
+    android_windows_strings_target = source / "app/res/values/xanaos_android_windows.xml"
+    accessibility_xml_target = source / "app/res/xml/xanaos_accessibility_service.xml"
     for origin, target in (
         (java_source, java_target),
         (bridge_source, bridge_target),
@@ -212,6 +240,12 @@ def copy_xanaos_integration_files(source: Path) -> None:
         (update_strings_source, update_strings_target),
         (android_window_host_source, android_window_host_target),
         (android_window_surface_source, android_window_surface_target),
+        (android_virtual_display_source, android_virtual_display_target),
+        (android_window_frame_store_source, android_window_frame_store_target),
+        (android_window_service_source, android_window_service_target),
+        (accessibility_service_source, accessibility_service_target),
+        (android_windows_strings_source, android_windows_strings_target),
+        (accessibility_xml_source, accessibility_xml_target),
     ):
         if not origin.is_file():
             raise SystemExit(f"Fichier d'intégration XanaOS manquant : {origin}")
@@ -223,6 +257,16 @@ def patch_java(source: Path) -> None:
     base = source / "app/src/com/pocketnt/app"
     replacements = {
         "MainActivity.java": [
+            ('''    private TextView externalTile;''',
+             '''    void startWindowsProgram(String command) {
+        Link bridge = session == null ? null : session.link();
+        if (bridge == null || !session.running()) {
+            throw new IllegalStateException("La session PocketNT n'est pas prête.");
+        }
+        bridge.start(command);
+    }
+
+    private TextView externalTile;'''),
             ('return p.getInt("lies", p.getBoolean("turns", false) ? 2 : 0);  // "turns": until 0.2.8',
              'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
             ('''        if (seen) Updates.look(this);
@@ -428,6 +472,24 @@ def patch_java(source: Path) -> None:
         )
     main_path.write_text(main_text, encoding="utf-8")
 
+    kernel_path = base / "Kernel.java"
+    kernel_text = kernel_path.read_text(encoding="utf-8")
+    kernel_text = require_replace(
+        kernel_text,
+        '{"pntshell.exe", "System32/pntshell.exe"},',
+        '{"pntshell.exe", "System32/pntshell.exe"},\n            {"xanaosandroid.exe", "System32/XanaOSAndroid.exe"},',
+        "installation du helper Win32 XanaOS dans System32",
+    )
+    kernel_path.write_text(kernel_text, encoding="utf-8")
+
+    build_path = source / "scripts/build_apk.sh"
+    build_text = build_path.read_text(encoding="utf-8")
+    asset_loop = "for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
+    asset_loop_patched = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
+    build_text = require_replace(build_text, asset_loop, asset_loop_patched,
+                                 "copie du helper Win32 dans les assets APK")
+    build_path.write_text(build_text, encoding="utf-8")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -453,7 +515,7 @@ def main() -> None:
     patch_java(source)
     print(
         f"XanaOS {config['xanaos_version']} prêt : package {APP_ID}, "
-        f"HOME, orientation fullSensor, Android target {config['android']['target_sdk']}."
+        f"HOME, orientation fullSensor, fenêtres Android et Android target {config['android']['target_sdk']}."
     )
 
 
