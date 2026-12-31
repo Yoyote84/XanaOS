@@ -391,13 +391,22 @@ def patch_java(source: Path) -> None:
     if "AndroidAppBridge.stop(this)" not in main_text:
         main_text = require_replace(
             main_text,
-            "    @Override\\n    protected void onDestroy() {",
-            "    @Override\n    protected void onPause() {\n        AndroidAppBridge.stop(this);\n        super.onPause();\n    }\n\n    @Override\n    protected void onDestroy() {",
+            "    protected void onDestroy() {",
+            "    protected void onPause() {" + chr(10)
+            + "        AndroidAppBridge.stop(this);" + chr(10)
+            + "        super.onPause();" + chr(10)
+            + "    }" + chr(10) + chr(10)
+            + "    @Override" + chr(10)
+            + "    protected void onDestroy() {",
             "arrêt du pont de raccourcis Android",
         )
     gamepad_tile = '        barTile(R.string.xanaos_gamepad_diagnostics, R.drawable.ic_menu_programs, 0xFF0D9488, () -> startActivity(new android.content.Intent(this, GamepadDiagnosticsActivity.class)));'
     if "R.string.xanaos_gamepad_diagnostics" not in main_text:
-        main_text = require_replace(main_text, android_apps_tile, android_apps_tile + '\n' + gamepad_tile, "entrée de diagnostic des manettes")
+        main_text = require_replace(
+            main_text, android_apps_tile,
+            android_apps_tile + chr(10) + gamepad_tile,
+            "entrée de diagnostic des manettes",
+        )
     main_path.write_text(main_text, encoding="utf-8")
 
 
