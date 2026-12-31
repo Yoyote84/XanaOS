@@ -85,6 +85,11 @@ def main() -> None:
     assert (ROOT / "docs/DUAL-SCREEN.md").is_file()
     assert (ROOT / "docs/ANDROID-APPS.md").is_file()
     assert (ROOT / ".github/workflows/build-apk.yml").is_file()
+    build_workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+    assert "Prepare persistent signing key" in build_workflow
+    assert "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in build_workflow
+    assert "Prepare isolated pull-request signing key" in build_workflow
+    assert "if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'" in build_workflow
     assert (ROOT / ".github/workflows/upstream-update.yml").is_file()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Galaxy Z Flip6" in readme
