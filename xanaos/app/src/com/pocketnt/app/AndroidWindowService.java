@@ -1,0 +1,389 @@
+package com.pocketnt.app;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.graphics.Path;
+import android.os.SystemClock;
+import android.util.Log;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Connects native Win32 window helper requests to Android VirtualDisplay tasks.
+ *
+ * The native helper is an ordinary Windows GUI process. It creates a real Win32 top-level
+ * window, writes a small request/event mailbox in PocketNT's C: root, and displays the RGBA
+ * frames written to the shared frame file. PocketNT therefore owns title bars, resize,
+ * z-order, taskbar buttons and Alt+Tab without a second Android overlay window.
+ */
+final class AndroidWindowService {
+    private static final String TAG = "XanaOSAndroidWindows";
+    private static final int DEFAULT_DPI = 160;
+    private static final int MAX_REQUESTS_PER_POLL = 4;
+    private static final long MAX_GESTURE_MS = 5_000L;
+
+    private static AndroidWindowService instance;
+
+    private final Context context;
+    private final File windowsDirectory;
+    private final AndroidVirtualDisplayProvider provider;
+    private final AndroidWindowHost host;
+    private final Map<String, WindowSession> byRequest = new HashMap<>();
+    private final Map<Long, WindowSession> byWindow = new HashMap<>();
+
+    private static final class Request {
+        final String id;
+        final String packageName;
+        final ComponentName component;
+        final String label;
+        final int width;
+        final int height;
+
+        Request(String id, String packageName, ComponentName component,
+                String label, int width, int height) {
+            this.id = id;
+            this.packageName = packageName;
+            this.component = component;
+            this.label = label;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    private static final class WindowSession {
+        final Request request;
+        final AndroidWindowFrameStore frames;
+        RandomAccessFile events;
+        Path gesture;
+        long gestureStarted;
+        int lastX;
+        int lastY;
+        AndroidWindowHost.Window window;
+
+        WindowSession(Request request, AndroidWindowFrameStore frames) {
+            this.request = request;
+            this.frames = frames;
+        }
+    }
+
+    static synchronized void start(Context context) {
+        if (instance != null) return;
+        instance = new AndroidWindowService(context.getApplicationContext());
+    }
+
+    static void poll(Context context) {
+        AndroidWindowService current;
+        synchronized (AndroidWindowService.class) {
+            if (instance == null) start(context);
+            current = instance;
+        }
+        if (current == null) return;
+        current.acceptRequests();
+        current.pollEvents();
+    }
+
+    private AndroidWindowService(Context context) {
+        this.context = context;
+        windowsDirectory = new File(context.getFilesDir(), "rootfs/ProgramData/XanaOS/windows");
+        if (!windowsDirectory.isDirectory()) windowsDirectory.mkdirs();
+        provider = new AndroidVirtualDisplayProvider(context);
+        host = new AndroidWindowHost(provider, new AndroidWindowHost.Listener() {
+            @Override public void onOpened(AndroidWindowHost.Window window) {
+                Log.i(TAG, "Opened " + window.label + " on display " + window.displayId);
+            }
+
+            @Override public void onFrame(AndroidWindowHost.Window window, AndroidWindowSurface.Frame frame) {
+                WindowSession session;
+                synchronized (AndroidWindowService.this) {
+                    session = byWindow.get(window.id);
+                }
+                if (session == null) return; // the first frame can beat the open() return
+                try {
+                    session.frames.write(frame);
+                } catch (IOException | RuntimeException error) {
+                    Log.e(TAG, "Frame relay failed for " + session.request.id, error);
+                    session.frames.status(3);
+                }
+            }
+
+            @Override public void onClosed(AndroidWindowHost.Window window) {
+                removeWindow(window.id);
+            }
+
+            @Override public void onFailure(AndroidWindowHost.Window window, Throwable error) {
+                Log.e(TAG, "Android window failure: " + window.label, error);
+            }
+        });
+    }
+
+    private void acceptRequests() {
+        File[] requests = windowsDirectory.listFiles((dir, name) -> name.endsWith(".req"));
+        if (requests == null || requests.length == 0) return;
+        List<File> ordered = new ArrayList<>();
+        Collections.addAll(ordered, requests);
+        ordered.sort(Comparator.comparingLong(File::lastModified));
+
+        int accepted = 0;
+        for (File file : ordered) {
+            if (accepted >= MAX_REQUESTS_PER_POLL) break;
+            Request request;
+            try {
+                request = readRequest(file);
+            } catch (IOException | RuntimeException error) {
+                Log.w(TAG, "Ignoring invalid request " + file.getName(), error);
+                file.delete();
+                continue;
+            }
+            file.delete();
+            if (request == null) continue;
+            synchronized (this) {
+                if (byRequest.containsKey(request.id)) continue;
+            }
+            openRequest(request);
+            accepted++;
+        }
+    }
+
+    private Request readRequest(File file) throws IOException {
+        String name = file.getName();
+        String id = name.substring(0, name.length() - 4);
+        if (!id.matches("[A-Za-z0-9_-]{1,80}")) return null;
+        List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        if (lines.size() < 5) throw new IOException("Demande de fenêtre incomplète.");
+        String requestedId = lines.get(0).trim();
+        String packageName = lines.get(1).trim();
+        String flattened = lines.get(2).trim();
+        if (!id.equals(requestedId) || !safePackage(packageName)) {
+            throw new IOException("Identifiant ou package Android invalide.");
+        }
+        ComponentName component = ComponentName.unflattenFromString(flattened);
+        if (component == null || !packageName.equals(component.getPackageName())) {
+            throw new IOException("Composant Android invalide.");
+        }
+        int width = parseDimension(lines.get(3), 1024, AndroidWindowFrameStore.MAX_WIDTH);
+        int height = parseDimension(lines.get(4), 700, AndroidWindowFrameStore.MAX_HEIGHT);
+        String label = lines.size() >= 6 ? lines.get(5).trim() : packageName;
+        if (label.isEmpty()) label = packageName;
+        if (label.length() > 96) label = label.substring(0, 96);
+        return new Request(id, packageName, component, label, width, height);
+    }
+
+    private static int parseDimension(String value, int fallback, int maximum) {
+        try {
+            return Math.max(320, Math.min(maximum, Integer.parseInt(value.trim())));
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean safePackage(String value) {
+        return value != null && value.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
+    }
+
+    private void openRequest(Request request) {
+        AndroidWindowFrameStore frames = null;
+        try {
+            frames = new AndroidWindowFrameStore(new File(windowsDirectory, request.id + ".frame"));
+            WindowSession session = new WindowSession(request, frames);
+            AndroidWindowHost.Window window = host.open(
+                    request.component, request.label, request.width, request.height, DEFAULT_DPI);
+            session.window = window;
+            synchronized (this) {
+                byRequest.put(request.id, session);
+                byWindow.put(window.id, session);
+            }
+            File events = new File(windowsDirectory, request.id + ".events");
+            if (events.isFile()) session.events = new RandomAccessFile(events, "r");
+            Log.i(TAG, "Android app window ready: " + request.packageName + " / display " + window.displayId);
+        } catch (Exception error) {
+            if (frames != null) frames.close();
+            Log.e(TAG, "Unable to open Android app window " + request.packageName, error);
+            writeFailure(request.id, error.getMessage());
+        }
+    }
+
+    private void pollEvents() {
+        List<WindowSession> snapshot;
+        synchronized (this) {
+            snapshot = new ArrayList<>(byRequest.values());
+        }
+        for (WindowSession session : snapshot) pollEvents(session);
+    }
+
+    private void pollEvents(WindowSession session) {
+        try {
+            if (session.events == null) {
+                File events = new File(windowsDirectory, session.request.id + ".events");
+                if (!events.isFile()) return;
+                session.events = new RandomAccessFile(events, "r");
+            }
+            // Read only complete newline-terminated messages. The native helper appends each
+            // event with one WriteFile call; an unfinished tail is left for the next poll.
+            while (session.events.getFilePointer() < session.events.length()) {
+                long start = session.events.getFilePointer();
+                String line = session.events.readLine();
+                if (line == null) break;
+                if (session.events.getFilePointer() == session.events.length()
+                        && !endsWithNewline(session.events)) {
+                    session.events.seek(start);
+                    break;
+                }
+                handleEvent(session, line.trim());
+                if (session.window == null) return;
+            }
+        } catch (IOException | RuntimeException error) {
+            Log.w(TAG, "Event mailbox failed for " + session.request.id, error);
+        }
+    }
+
+    private static boolean endsWithNewline(RandomAccessFile file) throws IOException {
+        long end = file.length();
+        if (end == 0) return true;
+        long current = file.getFilePointer();
+        file.seek(end - 1);
+        boolean newline = file.read() == '\n';
+        file.seek(current);
+        return newline;
+    }
+
+    private void handleEvent(WindowSession session, String line) {
+        if (line.isEmpty()) return;
+        String[] parts = line.split(" ");
+        try {
+            switch (parts[0]) {
+                case "D":
+                    if (parts.length >= 3) beginGesture(session, integer(parts[1]), integer(parts[2]));
+                    break;
+                case "M":
+                    if (parts.length >= 3) extendGesture(session, integer(parts[1]), integer(parts[2]));
+                    break;
+                case "U":
+                    if (parts.length >= 3) endGesture(session, integer(parts[1]), integer(parts[2]), false);
+                    break;
+                case "Q":
+                    if (parts.length >= 3) {
+                        beginGesture(session, integer(parts[1]), integer(parts[2]));
+                        endGesture(session, integer(parts[1]), integer(parts[2]), true);
+                    }
+                    break;
+                case "W":
+                    if (parts.length >= 4) wheel(session, integer(parts[1]), integer(parts[2]), integer(parts[3]));
+                    break;
+                case "R":
+                    if (parts.length >= 3) resize(session, integer(parts[1]), integer(parts[2]));
+                    break;
+                case "C":
+                    close(session);
+                    break;
+                case "K":
+                case "T":
+                    // A plain AccessibilityService cannot synthesize arbitrary hardware key events.
+                    // Keep the frame relay working and expose this limitation in diagnostics.
+                    session.frames.status(2);
+                    break;
+                default:
+                    break;
+            }
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Invalid native window event: " + line, error);
+        }
+    }
+
+    private static int integer(String value) {
+        return Integer.parseInt(value);
+    }
+
+    private static float clamp(float value, int limit) {
+        return Math.max(0, Math.min(Math.max(0, limit - 1), value));
+    }
+
+    private void beginGesture(WindowSession session, int x, int y) {
+        session.gesture = new Path();
+        session.lastX = (int) clamp(x, session.window.width);
+        session.lastY = (int) clamp(y, session.window.height);
+        session.gesture.moveTo(session.lastX, session.lastY);
+        session.gestureStarted = SystemClock.uptimeMillis();
+    }
+
+    private void extendGesture(WindowSession session, int x, int y) {
+        if (session.gesture == null) return;
+        int nextX = (int) clamp(x, session.window.width);
+        int nextY = (int) clamp(y, session.window.height);
+        if (nextX != session.lastX || nextY != session.lastY) {
+            session.gesture.lineTo(nextX, nextY);
+            session.lastX = nextX;
+            session.lastY = nextY;
+        }
+    }
+
+    private void endGesture(WindowSession session, int x, int y, boolean longPress) {
+        if (session.gesture == null) beginGesture(session, x, y);
+        extendGesture(session, x, y);
+        if (session.lastX == x && session.lastY == y) {
+            session.gesture.lineTo(session.lastX + 0.1f, session.lastY + 0.1f);
+        }
+        long duration = SystemClock.uptimeMillis() - session.gestureStarted;
+        if (longPress) duration = Math.max(duration, 650L);
+        duration = Math.max(70L, Math.min(MAX_GESTURE_MS, duration));
+        if (!XanaOSInputAccessibilityService.dispatchTouch(
+                session.window.displayId, session.gesture, duration)) {
+            session.frames.status(1);
+        } else {
+            session.frames.status(XanaOSInputAccessibilityService.isConnected() ? 0 : 1);
+        }
+        session.gesture = null;
+    }
+
+    private void wheel(WindowSession session, int x, int y, int delta) {
+        int startY = (int) clamp(y + (delta > 0 ? 56 : -56), session.window.height);
+        int endY = (int) clamp(y - (delta > 0 ? 56 : -56), session.window.height);
+        Path path = new Path();
+        path.moveTo(clamp(x, session.window.width), startY);
+        path.lineTo(clamp(x, session.window.width), endY);
+        if (!XanaOSInputAccessibilityService.dispatchTouch(session.window.displayId, path, 180L)) {
+            session.frames.status(1);
+        }
+    }
+
+    private void resize(WindowSession session, int width, int height) {
+        int w = Math.max(320, Math.min(AndroidWindowFrameStore.MAX_WIDTH, width));
+        int h = Math.max(240, Math.min(AndroidWindowFrameStore.MAX_HEIGHT, height));
+        if (w == session.window.width && h == session.window.height) return;
+        if (!host.resize(session.window.id, w, h, DEFAULT_DPI)) {
+            session.frames.status(3);
+        }
+    }
+
+    private void close(WindowSession session) {
+        if (session.window != null) host.close(session.window.id);
+    }
+
+    private synchronized void removeWindow(long windowId) {
+        WindowSession session = byWindow.remove(windowId);
+        if (session == null) return;
+        byRequest.remove(session.request.id);
+        try {
+            if (session.events != null) session.events.close();
+        } catch (IOException ignored) { }
+        session.frames.close();
+    }
+
+    private void writeFailure(String id, String detail) {
+        try {
+            File status = new File(windowsDirectory, id + ".status");
+            String safe = detail == null ? "Erreur de lancement Android." : detail.replace('\n', ' ').replace('\r', ' ');
+            Files.write(status.toPath(), safe.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) { }
+    }
+}
