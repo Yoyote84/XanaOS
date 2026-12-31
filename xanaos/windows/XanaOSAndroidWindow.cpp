@@ -1,6 +1,7 @@
 #define UNICODE
 #define _UNICODE
 #include <windows.h>
+#include <windowsx.h>
 #include <shellapi.h>
 #include <stdint.h>
 #include <string>
@@ -44,6 +45,7 @@ struct App {
     int lastWidth = 0;
     int lastHeight = 0;
     bool mouseDown = false;
+    HWND hwnd = nullptr;
 };
 
 std::wstring join(const std::wstring& left, const std::wstring& right) {
@@ -159,7 +161,7 @@ bool frameChanged(App* app) {
     return true;
 }
 
-void drawFrame(App* app, HDC dc, const RECT& client) {
+void drawFrame(App* app, HWND hwnd, HDC dc, const RECT& client) {
     if (!app->frameView || !app->header || app->lastWidth <= 0 || app->lastHeight <= 0) {
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, RGB(225, 231, 240));
@@ -196,7 +198,7 @@ void drawFrame(App* app, HDC dc, const RECT& client) {
     MemoryBarrier();
     LONG64 after = InterlockedCompareExchange64(
         const_cast<volatile LONG64*>(&app->header->sequence), 0, 0);
-    if (before != after || (after & 1)) InvalidateRect(GetActiveWindow(), nullptr, FALSE);
+    if (before != after || (after & 1)) InvalidateRect(hwnd, nullptr, FALSE);
 }
 
 void writeRequest(App* app, int width, int height) {
@@ -231,6 +233,7 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
     case WM_CREATE: {
         app->eventsPath = join(app->basePath, app->id + L".events");
         app->framePath = join(app->basePath, app->id + L".frame");
+        app->hwnd = hwnd;
         app->events = CreateFileW(app->eventsPath.c_str(), FILE_APPEND_DATA,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
             OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -304,7 +307,7 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         HDC dc = BeginPaint(hwnd, &paint);
         RECT client{};
         GetClientRect(hwnd, &client);
-        drawFrame(app, dc, client);
+        drawFrame(app, hwnd, dc, client);
         EndPaint(hwnd, &paint);
         return 0;
     }
@@ -314,6 +317,7 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         return 0;
     case WM_DESTROY:
         KillTimer(hwnd, kTimer);
+        app->hwnd = nullptr;
         closeFrame(app);
         if (app->events != INVALID_HANDLE_VALUE) {
             CloseHandle(app->events);
