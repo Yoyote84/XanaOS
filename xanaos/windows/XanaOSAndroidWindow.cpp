@@ -166,8 +166,12 @@ void drawFrame(App* app, HWND hwnd, HDC dc, const RECT& client) {
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, RGB(225, 231, 240));
         RECT text = client;
-        DrawTextW(dc, L"Connexion à l'application Android…", -1, &text,
-                  DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        LONG status = app->header ? app->header->status : 0;
+        const wchar_t* message = status == 4
+            ? L"Android n'a pas autorisé l'ouverture de cette application sur son écran virtuel."
+            : L"Connexion à l'application Android…";
+        DrawTextW(dc, message, -1, &text,
+                  DT_CENTER | DT_VCENTER | DT_WORDBREAK);
         return;
     }
 
@@ -199,6 +203,21 @@ void drawFrame(App* app, HWND hwnd, HDC dc, const RECT& client) {
     LONG64 after = InterlockedCompareExchange64(
         const_cast<volatile LONG64*>(&app->header->sequence), 0, 0);
     if (before != after || (after & 1)) InvalidateRect(hwnd, nullptr, FALSE);
+
+    LONG status = app->header->status;
+    if (status == 1 || status == 2 || status == 3) {
+        RECT notice = client;
+        notice.top = std::max(notice.top, notice.bottom - 34);
+        FillRect(dc, &notice, reinterpret_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(245, 220, 160));
+        const wchar_t* message = status == 1
+            ? L"Active « Contrôle tactile XanaOS » dans les paramètres d'accessibilité."
+            : status == 2
+                ? L"Clavier Android : transfert des touches non disponible dans ce prototype."
+                : L"Le flux de l'application Android a rencontré une erreur.";
+        DrawTextW(dc, message, -1, &notice, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
 }
 
 void writeRequest(App* app, int width, int height) {
