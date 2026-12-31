@@ -74,6 +74,14 @@ Références :
 - [Lib Launcher — historique des versions](https://libratech-lab.com/en/liblauncher/updates/)
 - [Lib Launcher — Google Play](https://play.google.com/store/apps/details?id=com.libratech.liblauncher)
 
+## Profils indépendants des deux écrans
+
+XanaOS détecte le panneau actif sur le SM-F741B et conserve deux groupes de préférences distincts. La résolution, l'échelle Windows, le format du bureau, le zoom, l'étirement, le lissage, l'ajustement du clavier et les marges de sécurité du FlexWindow ne remplacent pas ceux de l'écran intérieur.
+
+En repliant le téléphone, le profil FlexWindow est appliqué. En le dépliant, le profil intérieur est rétabli. La session PocketNT reste la même tant que son processus reste actif. La résolution Windows peut s'adapter temporairement au FlexWindow, puis revenir à celle de l'écran intérieur. Windows peut ajuster certaines fenêtres lors de ce changement de résolution.
+
+Ce sont deux profils de la même session, pas deux bureaux indépendants actifs simultanément. Voir [Profils d'affichage intérieur et FlexWindow](DUAL-SCREEN.md).
+
 ## Pourquoi l'application est redimensionnable
 
 Les activités `MainActivity` et `AndroidAppsActivity` doivent rester redimensionnables et utiliser une orientation libre. C'est nécessaire pour que Samsung puisse leur fournir l'espace disponible sur l'écran externe et pour que le catalogue Android se réorganise avec la largeur. L'application ne doit jamais coder en dur un identifiant d'écran ou tenter de prendre le contrôle du FlexWindow.
@@ -84,7 +92,7 @@ Les activités `MainActivity` et `AndroidAppsActivity` doivent rester redimensio
 2. Choisir XanaOS dans **Paramètres → Applications → Choisir les applications par défaut → Application d'accueil**.
 3. Appuyer sur Accueil, verrouiller/déverrouiller, redémarrer puis revenir à l'accueil intérieur.
 4. Ouvrir le catalogue **Applications Android**, rechercher une application, la lancer puis revenir au bureau.
-5. Configurer MultiStar avec XanaOS, replier le téléphone et démarrer XanaOS depuis le widget de couverture.
+5. Configurer Lib Launcher pour reprendre XanaOS, replier le téléphone et démarrer XanaOS depuis le FlexWindow.
 6. Vérifier la lisibilité, les dimensions, le clavier, les boutons, les fenêtres et la zone de caméra du FlexWindow.
 7. Déplier le téléphone pendant que XanaOS fonctionne et vérifier si l'activité reprend correctement sur l'écran intérieur.
 8. Vérifier séparément mémoire, température, Vulkan et taille des pages mémoire.
