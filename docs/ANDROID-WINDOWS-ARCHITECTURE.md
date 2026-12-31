@@ -73,7 +73,7 @@ Le helper crée les fichiers `.req`, `.events` et `.frame` dans le disque C: vir
 - `AndroidVirtualDisplayProvider.java` : création d'un écran virtuel public avec les API Android, lancement de l'activité avec `ActivityOptions.setLaunchDisplayId()`, redimensionnement et destruction.
 - `AndroidWindowSurface.java` : capture RGBA par `ImageReader` avec deux buffers maximum.
 - `AndroidWindowFrameStore.java` : conversion RGBA → BGRA et publication des images dans le fichier partagé.
-- `AndroidWindowService.java` : lecture des demandes et événements Windows, lancement des activités, relayage des images et gestion des gestes.
+- `AndroidWindowService.java` : lecture des demandes et événements Windows, lancement des activités, export des icônes Android en fichiers ICO, relayage des images et gestion des gestes.
 - `XanaOSInputAccessibilityService.java` : routage tactile facultatif vers l'écran virtuel.
 
 ### Windows / PocketNT
@@ -103,7 +103,7 @@ Le prototype transmet les clics, glissements, appuis longs et défilements sous 
 - **Clavier / IME :** les événements Windows sont détectés, mais ils ne sont pas encore injectés dans l'application Android. Le helper affiche explicitement cette limite. Il faut un canal d'entrée privilégié ou une solution IME intégrée.
 - **Presse-papiers :** pas encore synchronisé entre Windows et Android.
 - **Audio :** l'application Android conserve son routage audio Android ; elle n'est pas encore intégrée au mélangeur audio PocketNT par application.
-- **Icône :** la fenêtre utilise actuellement l'icône générique Windows. Le nom de l'application est transmis comme titre, mais l'icône Android n'est pas encore convertie en icône Win32.
+- **Icône :** XanaOS exporte l'icône de l'activité Android en ICO contenant un PNG ; le helper Win32 la charge avec `LoadImageW` et la fournit à la fenêtre via `WM_SETICON`. Le nom de l'application est utilisé comme titre.
 
 ### Rendu et performances
 
