@@ -105,6 +105,10 @@ def main() -> None:
     for key in ("PREF_DISPLAY_SCALE", "PREF_SMOOTH_ZOOM", "PREF_ZOOM", '"display_stretch"', '"stay clear"'):
         if "profile + " + key not in main_activity:
             raise SystemExit(f"Le réglage {key} n'est pas enregistré par profil d'écran.")
+    if 'Class.forName("android.view.WindowMetrics")' not in screen_profile or '"getCurrentWindowMetrics"' not in screen_profile or '"getBounds"' not in screen_profile:
+        raise SystemExit("Les métriques de fenêtre API 30+ doivent être utilisées par réflexion.")
+    if "getCurrentWindowMetrics()" in screen_profile or ".getBounds()" in screen_profile:
+        raise SystemExit("Une référence directe API 30+ ferait échouer la compatibilité API 29.")
     if "WindowMetrics" not in screen_profile or "SM-F741B" not in screen_profile:
         raise SystemExit("La détection publique du FlexWindow du Galaxy Z Flip6 est absente.")
     if "COVER_MIN_SHORT_LONG_RATIO" not in screen_profile:
