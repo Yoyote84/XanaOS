@@ -91,6 +91,13 @@ def patch_manifest(source: Path, config: dict) -> None:
             '        <activity\n            android:name=".AndroidAppsActivity"\n            android:enabled="@bool/fits"\n            android:exported="false"\n            android:screenOrientation="fullSensor"\n            android:resizeableActivity="true"\n            android:theme="@style/Apps" />\n        <activity\n            android:name=".OldAndroid"',
             "catalogue des applications Android",
         )
+    if 'android:name=".GamepadDiagnosticsActivity"' not in text:
+        text = require_replace(
+            text,
+            '        <activity\n            android:name=".OldAndroid"',
+            '        <activity\n            android:name=".GamepadDiagnosticsActivity"\n            android:enabled="@bool/fits"\n            android:exported="false"\n            android:screenOrientation="fullSensor"\n            android:resizeableActivity="true"\n            android:theme="@style/Apps" />\n        <activity\n            android:name=".OldAndroid"',
+            "page de diagnostic des manettes",
+        )
     path.write_text(text, encoding="utf-8")
 
 
@@ -156,13 +163,19 @@ def patch_resources(source: Path) -> None:
 def copy_xanaos_integration_files(source: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     java_source = root / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    bridge_source = root / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java"
+    diagnostics_source = root / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
     screen_profile_source = root / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_source = root / "xanaos/app/res/values/xanaos_android_apps.xml"
     java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
+    bridge_target = source / "app/src/com/pocketnt/app/AndroidAppBridge.java"
+    diagnostics_target = source / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
     screen_profile_target = source / "app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_target = source / "app/res/values/xanaos_android_apps.xml"
     for origin, target in (
         (java_source, java_target),
+        (bridge_source, bridge_target),
+        (diagnostics_source, diagnostics_target),
         (screen_profile_source, screen_profile_target),
         (strings_source, strings_target),
     ):
@@ -178,6 +191,11 @@ def patch_java(source: Path) -> None:
         "MainActivity.java": [
             ('return p.getInt("lies", p.getBoolean("turns", false) ? 2 : 0);  // "turns": until 0.2.8',
              'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
+            ('''        if (seen) Updates.look(this);
+        Star.back(this, this::matchStar);''',
+             '''        AndroidAppBridge.start(this);
+        if (seen) Updates.look(this);
+        Star.back(this, this::matchStar);'''),
             ('''        panel.typingHeight(typingHeight());
         panel.post(this::onSize);''',
              '''        panel.screenProfile(displayProfile());
@@ -245,6 +263,31 @@ def patch_java(source: Path) -> None:
         super.onDetachedFromWindow();
     }
 '''),
+        ],
+        "Gamepads.java": [
+            ('''    static boolean is(InputDevice d) {
+        if (d == null || d.isVirtual() || !d.supportsSource(InputDevice.SOURCE_JOYSTICK)) return false;
+        return d.supportsSource(InputDevice.SOURCE_GAMEPAD) && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0];
+    }''',
+             '''    static boolean is(InputDevice d) {
+        if (d == null || d.isVirtual()) return false;
+        boolean gamepadSource = d.supportsSource(InputDevice.SOURCE_GAMEPAD);
+        boolean joystickSource = d.supportsSource(InputDevice.SOURCE_JOYSTICK);
+        if (!gamepadSource && !joystickSource) return false;
+        // Some Bluetooth pads omit BUTTON_A from Android's key map while exposing other gamepad keys or analogue axes.
+        int[] knownButtons = {
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT
+        };
+        for (boolean present : d.hasKeys(knownButtons)) if (present) return true;
+        return joystickSource
+                && d.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null;
+    }'''),
         ],
         "PanelActivity.java": [
             ('''        if (panel != null) {
@@ -337,6 +380,16 @@ def patch_java(source: Path) -> None:
             android_apps_tile + '\n' + '        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));',
             "entrée Applications Android dans le menu PocketNT",
         )
+    if "AndroidAppBridge.stop(this)" not in main_text:
+        main_text = require_replace(
+            main_text,
+            "    @Override\\n    protected void onDestroy() {",
+            "    @Override\\n    protected void onPause() {\\n        AndroidAppBridge.stop(this);\\n        super.onPause();\\n    }\\n\\n    @Override\\n    protected void onDestroy() {",
+            "arrêt du pont de raccourcis Android",
+        )
+    gamepad_tile = '        barTile(R.string.xanaos_gamepad_diagnostics, R.drawable.ic_menu_programs, 0xFF0D9488, () -> startActivity(new android.content.Intent(this, GamepadDiagnosticsActivity.class)));'
+    if "R.string.xanaos_gamepad_diagnostics" not in main_text:
+        main_text = require_replace(main_text, android_apps_tile, android_apps_tile + '\\n' + gamepad_tile, "entrée de diagnostic des manettes")
     main_path.write_text(main_text, encoding="utf-8")
 
 

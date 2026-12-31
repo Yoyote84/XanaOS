@@ -16,6 +16,8 @@ def main() -> None:
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
+    assert config["upstream"]["tag"] == "v0.5.5"
+    assert config["upstream"]["commit"] == "c104e49b8be613028c0214b36e50373b571dcffe"
     assert config["android"]["compile_sdk"] >= config["android"]["target_sdk"]
     assert config["android"]["min_sdk"] == 26
     patcher = runpy.run_path(str(ROOT / "scripts/apply-pocketnt-patches.py"), run_name="xanaos_patcher_test")
@@ -59,6 +61,9 @@ def main() -> None:
         assert twice == once, "PocketNT patcher must not duplicate methods or fields on a second pass."
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").is_file()
+    assert (ROOT / "docs/GAMEPADS.md").is_file()
     screen_profile = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
     assert 'Class.forName("android.view.WindowMetrics")' in screen_profile
     assert '"getCurrentWindowMetrics"' in screen_profile
@@ -74,6 +79,8 @@ def main() -> None:
     assert "Galaxy Z Flip6" in readme
     assert "application d’accueil par défaut" in readme
     assert "Applications Android" in readme
+    assert "gestion des applications Android" in readme
+    assert "Diagnostic des manettes" in readme
     assert "Chromebook" not in readme
     assert "LineageOS" not in readme
     for path in (ROOT / ".github/workflows").glob("*.yml"):

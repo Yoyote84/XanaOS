@@ -1,15 +1,22 @@
-# Catalogue des applications Android
+# Catalogue et gestion des applications Android
 
-Le bureau PocketNT de XanaOS donne accès à un catalogue Android dédié depuis son menu de commandes.
+Le menu de commandes du bureau Windows ouvre le catalogue **Applications Android** de XanaOS. Le catalogue liste les applications que le système Android rend visibles via les filtres `MAIN` et `LAUNCHER`. Aucune permission globale `QUERY_ALL_PACKAGES` n'est demandée.
 
-## Fonctionnement
+## Utilisation
 
-- Le catalogue interroge uniquement les activités exposées par Android avec les filtres `MAIN` et `LAUNCHER`.
-- La déclaration `<queries>` du manifeste limite la visibilité aux applications réellement lançables. Aucun accès global `QUERY_ALL_PACKAGES` n'est demandé.
-- Les applications conservent leur exécution Android native. Elles s'ouvrent au-dessus du bureau PocketNT ; elles ne sont pas transformées en exécutables Windows ni intégrées dans une fenêtre Windows.
-- Le retour arrière revient au catalogue, puis le bouton « Retour au bureau XanaOS » revient au bureau PocketNT.
-- La liste est relue lorsque le catalogue revient au premier plan, afin de prendre en compte les applications nouvellement installées ou supprimées.
+- Appui simple : lancer l'application. Elle s'exécute comme application Android native au-dessus du bureau PocketNT.
+- Appui long : ouvrir son menu de gestion.
+- **Paramètres de l'application** : ouvrir directement la fiche Android de l'application (stockage, autorisations, notifications et autres options proposées par le système).
+- **Désinstaller** : demander à Android d'ouvrir son interface système de confirmation. XanaOS ne désinstalle pas silencieusement les applications.
+- **Favoris** : ajouter ou retirer une application de la rubrique Favoris. La sélection est stockée localement dans les préférences XanaOS.
+- **Créer un raccourci sur le bureau Windows** : ajouter un fichier batch au bureau Windows virtuel. Lorsqu'il est lancé dans Windows, il dépose une demande locale que le pont Android actif de XanaOS consomme et utilise pour lancer l'application correspondante.
 
-## Accès
+## Limites d'intégration
 
-Ouvrir le menu de commandes de PocketNT puis toucher « Applications Android ». Le catalogue s'adapte aux changements d'orientation du Galaxy Z Flip6.
+Les applications Android ne deviennent pas des exécutables Windows et ne sont pas exécutées dans une fenêtre Win32. Le raccourci du bureau est un lanceur Windows qui demande à l'hôte Android d'ouvrir une activité Android. Les fenêtres et le rendu de l'application restent gérés par Android.
+
+Les raccourcis sont créés dans `C:\Users\user\Desktop` du disque C: virtuel de PocketNT. Le pont ne surveille les demandes que lorsque le bureau XanaOS est au premier plan ; il s'arrête lorsque l'application quitte le premier plan. Une demande non traitée reste dans le dossier local jusqu'au retour du bureau.
+
+## Confidentialité
+
+Le catalogue utilise la visibilité limitée déclarée dans le manifeste : seules les activités de lancement exposées par Android sont affichées. Il ne demande pas l'accès global aux paquets installés.

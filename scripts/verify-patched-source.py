@@ -36,6 +36,9 @@ def main() -> None:
     strings = (src / "app/res/values/strings.xml").read_text(encoding="utf-8")
     xanaos_strings = (src / "app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
     android_apps = (src / "app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
+    app_bridge = (src / "app/src/com/pocketnt/app/AndroidAppBridge.java").read_text(encoding="utf-8")
+    gamepad_diagnostics = (src / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").read_text(encoding="utf-8")
+    gamepads = (src / "app/src/com/pocketnt/app/Gamepads.java").read_text(encoding="utf-8")
 
     required_manifest = [
         'android:icon="@drawable/xanaos_launcher"',
@@ -53,7 +56,9 @@ def main() -> None:
 
     main_block = activity_block(manifest, ".MainActivity")
     android_apps_block = activity_block(manifest, ".AndroidAppsActivity")
-    for label, block in (("MainActivity", main_block), ("AndroidAppsActivity", android_apps_block)):
+    gamepad_diagnostics_block = activity_block(manifest, ".GamepadDiagnosticsActivity")
+    for label, block in (("MainActivity", main_block), ("AndroidAppsActivity", android_apps_block),
+                         ("GamepadDiagnosticsActivity", gamepad_diagnostics_block)):
         if 'android:screenOrientation="fullSensor"' not in block:
             raise SystemExit(f"{label} doit accepter toutes les orientations.")
         if 'android:resizeableActivity="true"' not in block:
@@ -114,7 +119,27 @@ def main() -> None:
     if "COVER_MIN_SHORT_LONG_RATIO" not in screen_profile:
         raise SystemExit("La détection du panneau de couverture n'a pas son seuil de ratio.")
 
-    print("Vérification réussie : HOME, FlexWindow redimensionnable, identité, mises à jour et catalogue Android.")
+    for feature in ("setOnItemLongClickListener", "ACTION_APPLICATION_DETAILS_SETTINGS",
+                    "Intent.ACTION_DELETE", "AndroidAppBridge.createDesktopShortcut"):
+        if feature not in android_apps:
+            raise SystemExit("La gestion Android est incomplète : " + feature)
+    for feature in ("xanaos_android_apps_add_favorite", "xanaos_android_apps_remove_favorite"):
+        if feature not in xanaos_strings:
+            raise SystemExit("Libellé de favori manquant : " + feature)
+    for feature in ("Users/user/Desktop", "ProgramData/XanaOS/commands", "getLaunchIntentForPackage", ".bat", "safePackage"):
+        if feature not in app_bridge:
+            raise SystemExit("Le pont vers le bureau Windows est incomplet : " + feature)
+    for feature in ("AndroidAppBridge.start(this)", "AndroidAppBridge.stop(this)", "R.string.xanaos_gamepad_diagnostics"):
+        if feature not in main_activity:
+            raise SystemExit("Le pont ou le diagnostic n'est pas raccordé : " + feature)
+    for feature in ("knownButtons", "d.hasKeys(knownButtons)", "getMotionRange(MotionEvent.AXIS_X"):
+        if feature not in gamepads:
+            raise SystemExit("Le filtre de manettes est incomplet : " + feature)
+    for feature in ("Gamepads.is(device)", "onGenericMotionEvent", "onKeyDown", "onKeyUp", "getMotionRanges"):
+        if feature not in gamepad_diagnostics:
+            raise SystemExit("Le diagnostic des manettes est incomplet : " + feature)
+
+    print("Vérification réussie : HOME, FlexWindow, catalogue Android gérable, raccourcis Windows et diagnostic manettes.")
 
 
 if __name__ == "__main__":

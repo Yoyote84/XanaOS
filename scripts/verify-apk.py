@@ -30,7 +30,10 @@ def main() -> None:
     for required in ("android.intent.action.MAIN", "android.intent.category.HOME", "android.intent.category.DEFAULT"):
         if required not in xml:
             raise SystemExit(f"Filtre Android absent : {required}")
-    print("APK vérifiée : com.xanaos.launcher, label XanaOS, activité HOME présente.")
+    for component in (".AndroidAppsActivity", ".GamepadDiagnosticsActivity"):
+        if component not in xml:
+            raise SystemExit(f"Activité XanaOS absente de l'APK : {component}")
+    print("APK vérifiée : XanaOS HOME, catalogue Android et diagnostic manettes présents.")
 
 
 if __name__ == "__main__":

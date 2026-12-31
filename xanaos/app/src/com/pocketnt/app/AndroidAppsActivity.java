@@ -1,24 +1,25 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -28,6 +29,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,25 +39,35 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * A Windows-style app catalogue for Android apps installed on the phone.
- * Apps remain native Android activities; they are launched above the PocketNT desktop.
+ * XanaOS Android catalogue. Applications stay native Android activities.
+ * Long press opens the management actions for the selected application.
  */
 public final class AndroidAppsActivity extends Activity {
+    private static final String PREFS = "xanaos_android_apps";
+    private static final String FAVORITES = "favorites";
+
     private final List<AndroidApp> all = new ArrayList<>();
     private final List<AndroidApp> shown = new ArrayList<>();
     private EditText search;
     private GridView grid;
     private TextView count;
-    private int ink, faint, card, border;
+    private TextView allTab;
+    private TextView favoritesTab;
+    private int ink, faint, card, border, selected;
     private AppsAdapter adapter;
+    private SharedPreferences preferences;
+    private Set<String> favorites = new HashSet<>();
+    private boolean favoritesOnly;
 
     private static final class AndroidApp {
         final String label;
+        final String packageName;
         final ComponentName component;
         final Drawable icon;
 
-        AndroidApp(String label, ComponentName component, Drawable icon) {
+        AndroidApp(String label, String packageName, ComponentName component, Drawable icon) {
             this.label = label;
+            this.packageName = packageName;
             this.component = component;
             this.icon = icon;
         }
@@ -69,6 +81,8 @@ public final class AndroidAppsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        favorites = new HashSet<>(preferences.getStringSet(FAVORITES, Collections.emptySet()));
 
         boolean dark = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -77,6 +91,7 @@ public final class AndroidAppsActivity extends Activity {
         border = dark ? 0xFF3B414D : 0xFFD9DEE8;
         ink = dark ? 0xFFF4F6FA : 0xFF172033;
         faint = dark ? 0xFFADB6C5 : 0xFF667085;
+        selected = dark ? 0xFF334A70 : 0xFFE1EBFF;
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -101,11 +116,25 @@ public final class AndroidAppsActivity extends Activity {
         heading.addView(count, new LinearLayout.LayoutParams(-2, -2));
         page.addView(heading, new LinearLayout.LayoutParams(-1, -2));
 
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        allTab = tab(getString(R.string.xanaos_android_apps_all), false);
+        favoritesTab = tab(getString(R.string.xanaos_android_apps_favorites), true);
+        tabs.addView(allTab, new LinearLayout.LayoutParams(0, dp(38), 1));
+        LinearLayout.LayoutParams favoriteLp = new LinearLayout.LayoutParams(0, dp(38), 1);
+        favoriteLp.leftMargin = dp(8);
+        tabs.addView(favoritesTab, favoriteLp);
+        LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(-1, dp(38));
+        tabsLp.topMargin = dp(14);
+        page.addView(tabs, tabsLp);
+        updateTabs();
+
         LinearLayout searchBox = new LinearLayout(this);
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
         searchBox.setPadding(dp(14), 0, dp(14), 0);
         searchBox.setBackground(round(card, 13, border));
-        TextView magnifier = text("\u2315", 21, faint);
+        TextView magnifier = text("⌕", 21, faint);
         searchBox.addView(magnifier, new LinearLayout.LayoutParams(dp(24), -2));
         search = new EditText(this);
         search.setSingleLine(true);
@@ -115,11 +144,10 @@ public final class AndroidAppsActivity extends Activity {
         search.setHint(R.string.xanaos_android_apps_search);
         search.setBackgroundColor(0x00000000);
         search.setPadding(dp(8), 0, 0, 0);
-        search.setSelectAllOnFocus(false);
         searchBox.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(-1, dp(48));
-        searchLp.topMargin = dp(18);
-        searchLp.bottomMargin = dp(12);
+        searchLp.topMargin = dp(12);
+        searchLp.bottomMargin = dp(10);
         page.addView(searchBox, searchLp);
 
         grid = new GridView(this);
@@ -134,21 +162,31 @@ public final class AndroidAppsActivity extends Activity {
         adapter = new AppsAdapter();
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((parent, view, position, id) -> open(shown.get(position)));
+        grid.setOnItemLongClickListener((parent, view, position, id) -> {
+            showActions(shown.get(position));
+            return true;
+        });
         page.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
 
         View separator = new View(this);
         separator.setBackgroundColor(border);
         page.addView(separator, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
 
-        TextView desktop = text(getString(R.string.xanaos_android_apps_desktop), 14, ink);
-        desktop.setGravity(Gravity.CENTER);
-        desktop.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        desktop.setBackground(touched());
-        desktop.setMinHeight(dp(48));
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        TextView diagnostics = footerButton(getString(R.string.xanaos_gamepad_diagnostics));
+        diagnostics.setOnClickListener(v -> startActivity(new Intent(this, GamepadDiagnosticsActivity.class)));
+        footer.addView(diagnostics, new LinearLayout.LayoutParams(0, dp(48), 1));
+
+        TextView desktop = footerButton(getString(R.string.xanaos_android_apps_desktop));
         desktop.setOnClickListener(v -> returnToDesktop());
-        LinearLayout.LayoutParams desktopLp = new LinearLayout.LayoutParams(-1, dp(48));
-        desktopLp.topMargin = dp(8);
-        page.addView(desktop, desktopLp);
+        LinearLayout.LayoutParams desktopLp = new LinearLayout.LayoutParams(0, dp(48), 1);
+        desktopLp.leftMargin = dp(8);
+        footer.addView(desktop, desktopLp);
+
+        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(-1, dp(48));
+        footerLp.topMargin = dp(8);
+        page.addView(footer, footerLp);
 
         FrameLayout root = new FrameLayout(this);
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -163,35 +201,55 @@ public final class AndroidAppsActivity extends Activity {
         Older.colourBars(getWindow(), dark);
     }
 
+    private TextView tab(String label, boolean favoritesTabValue) {
+        TextView view = text(label, 13, ink);
+        view.setGravity(Gravity.CENTER);
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setBackground(touched());
+        view.setOnClickListener(v -> {
+            favoritesOnly = favoritesTabValue;
+            updateTabs();
+            filter();
+        });
+        return view;
+    }
+
+    private void updateTabs() {
+        if (allTab == null || favoritesTab == null) return;
+        allTab.setTextColor(favoritesOnly ? faint : ink);
+        favoritesTab.setTextColor(favoritesOnly ? ink : faint);
+        allTab.setBackground(round(favoritesOnly ? card : selected, 11, border));
+        favoritesTab.setBackground(round(favoritesOnly ? selected : card, 11, border));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         loadApps();
     }
 
-    /** Only activities that Android itself exposes as launchable apps are listed. */
+    /** Android's launcher visibility gives us every app that exposes a launchable activity. */
     private void loadApps() {
         all.clear();
         PackageManager pm = getPackageManager();
         Intent launcher = new Intent(Intent.ACTION_MAIN);
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> matches = pm.queryIntentActivities(launcher, 0);
-        Set<String> seen = new HashSet<>();
+        Set<String> seenPackages = new HashSet<>();
         for (ResolveInfo match : matches) {
             if (match.activityInfo == null) continue;
             String packageName = match.activityInfo.packageName;
-            if (getPackageName().equals(packageName)) continue;
+            if (getPackageName().equals(packageName) || !seenPackages.add(packageName)) continue;
             ComponentName component = new ComponentName(packageName, match.activityInfo.name);
-            if (!seen.add(component.flattenToString())) continue;
             CharSequence name = match.loadLabel(pm);
-            if (name == null || name.length() == 0) name = match.activityInfo.name;
+            if (name == null || name.length() == 0) name = packageName;
             Drawable icon;
             try {
                 icon = match.loadIcon(pm);
             } catch (RuntimeException error) {
                 icon = getDrawable(android.R.drawable.sym_def_app_icon);
             }
-            all.add(new AndroidApp(name.toString(), component, icon));
+            all.add(new AndroidApp(name.toString(), packageName, component, icon));
         }
         Collator collator = Collator.getInstance(Locale.getDefault());
         Collections.sort(all, (a, b) -> collator.compare(a.label, b.label));
@@ -203,8 +261,9 @@ public final class AndroidAppsActivity extends Activity {
         String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         for (AndroidApp app : all) {
+            if (favoritesOnly && !favorites.contains(app.packageName)) continue;
             if (query.isEmpty() || app.label.toLowerCase(Locale.ROOT).contains(query)
-                    || app.component.getPackageName().toLowerCase(Locale.ROOT).contains(query)) {
+                    || app.packageName.toLowerCase(Locale.ROOT).contains(query)) {
                 shown.add(app);
             }
         }
@@ -223,6 +282,96 @@ public final class AndroidAppsActivity extends Activity {
                     Toast.LENGTH_LONG).show();
             loadApps();
         }
+    }
+
+    private void showActions(AndroidApp app) {
+        String favoriteAction = favorites.contains(app.packageName)
+                ? getString(R.string.xanaos_android_apps_remove_favorite)
+                : getString(R.string.xanaos_android_apps_add_favorite);
+        String[] actions = {
+                getString(R.string.xanaos_android_apps_open),
+                getString(R.string.xanaos_android_apps_settings),
+                getString(R.string.xanaos_android_apps_create_shortcut),
+                favoriteAction,
+                getString(R.string.xanaos_android_apps_uninstall)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(app.label)
+                .setItems(actions, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            open(app);
+                            break;
+                        case 1:
+                            openSettings(app);
+                            break;
+                        case 2:
+                            createDesktopShortcut(app);
+                            break;
+                        case 3:
+                            toggleFavorite(app);
+                            break;
+                        case 4:
+                            askToUninstall(app);
+                            break;
+                        default:
+                            break;
+                    }
+                })
+                .show();
+    }
+
+    private void openSettings(AndroidApp app) {
+        try {
+            Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + app.packageName));
+            startActivity(settings);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, getString(R.string.xanaos_android_apps_settings_failed),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void createDesktopShortcut(AndroidApp app) {
+        try {
+            AndroidAppBridge.createDesktopShortcut(this, app.packageName, app.label);
+            Toast.makeText(this, getString(R.string.xanaos_android_apps_shortcut_created, app.label),
+                    Toast.LENGTH_LONG).show();
+        } catch (IOException | RuntimeException error) {
+            Toast.makeText(this, getString(R.string.xanaos_android_apps_shortcut_failed, error.getMessage()),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void toggleFavorite(AndroidApp app) {
+        if (favorites.contains(app.packageName)) favorites.remove(app.packageName);
+        else favorites.add(app.packageName);
+        preferences.edit().putStringSet(FAVORITES, new HashSet<>(favorites)).apply();
+        filter();
+    }
+
+    private void askToUninstall(AndroidApp app) {
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.xanaos_android_apps_uninstall_title, app.label))
+                .setMessage(R.string.xanaos_android_apps_uninstall_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.xanaos_android_apps_continue, (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.packageName)));
+                    } catch (RuntimeException error) {
+                        Toast.makeText(this, getString(R.string.xanaos_android_apps_uninstall_failed),
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .show();
+    }
+
+    private TextView footerButton(String label) {
+        TextView view = text(label, 13, ink);
+        view.setGravity(Gravity.CENTER);
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setBackground(touched());
+        return view;
     }
 
     private void returnToDesktop() {
@@ -269,7 +418,7 @@ public final class AndroidAppsActivity extends Activity {
             AndroidApp app = shown.get(position);
             image.setImageDrawable(app.icon);
             label.setText(app.label);
-            cell.setContentDescription(app.label);
+            cell.setContentDescription(app.label + (favorites.contains(app.packageName) ? ", " + getString(R.string.xanaos_android_apps_favorite) : ""));
             return cell;
         }
     }

@@ -8,7 +8,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - interface autorisée en portrait et paysage pour le téléphone pliable ;
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
-- catalogue des applications Android lançables, accessible depuis le menu PocketNT ;
+- gestion des applications Android depuis le menu PocketNT : recherche, favoris, paramètres, désinstallation et raccourcis vers le bureau Windows ;\n- diagnostic en direct des manettes Bluetooth/USB et filtre PocketNT plus tolérant ;\n- moteur amont PocketNT épinglé sur la version stable v0.5.5 ;
 - profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
 - reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
@@ -22,7 +22,11 @@ Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS 
 
 ## Applications Android
 
-Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android** ouvre un catalogue des applications installées et lançables sur le téléphone. La recherche filtre les noms et les identifiants de paquet. Un appui lance l'application Android native ; elle apparaît au-dessus du bureau PocketNT et n'est pas transformée en programme Windows. Le bouton de retour au bureau revient à XanaOS. Le manifeste ne demande pas `QUERY_ALL_PACKAGES` : il ne rend visibles que les activités déclarées comme lanceurs Android. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
+Depuis le menu PocketNT, **Applications Android** ouvre le catalogue Android. Un appui lance une application ; un appui long donne accès à ses paramètres Android, à sa désinstallation confirmée par Android, aux favoris et à la création d'un raccourci batch sur le bureau Windows. Le raccourci appelle l'hôte XanaOS pour lancer l'application Android : il ne transforme pas celle-ci en programme Win32. La visibilité reste limitée aux activités lanceuses déclarées par Android ; aucun `QUERY_ALL_PACKAGES` n'est demandé. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
+
+## Manettes Bluetooth et USB
+
+XanaOS ajoute une page **Diagnostic manettes** qui affiche les périphériques d'entrée Android, leurs sources, leurs axes, les boutons reçus et la possibilité de tester le retour haptique. Le filtre PocketNT a été élargi : il ne dépend plus uniquement de la déclaration de `KEYCODE_BUTTON_A`, ce qui peut aider les manettes Bluetooth dont le profil Android diffère. L'entrée de la manette est ensuite transmise aux programmes Windows via la session PocketNT. Une validation avec une manette physique sur le Galaxy Z Flip6 reste nécessaire. Voir [docs/GAMEPADS.md](docs/GAMEPADS.md).
 
 ## Écran externe FlexWindow
 
@@ -67,7 +71,7 @@ Prérequis de compilation : Java 21, Android SDK/NDK, Ninja et Zig.
 ~~~bash
 git clone https://github.com/Yoyote84/XanaOS.git
 cd XanaOS
-git clone --depth 1 --branch v0.5.0 https://github.com/everettjf/PocketNT.git ../PocketNT
+git clone --depth 1 --branch v0.5.5 https://github.com/everettjf/PocketNT.git ../PocketNT
 python3 scripts/apply-pocketnt-patches.py ../PocketNT
 python3 scripts/verify-patched-source.py ../PocketNT
 POCKETNT_APP_ID=com.xanaos.launcher bash ../PocketNT/scripts/build_apk.sh
