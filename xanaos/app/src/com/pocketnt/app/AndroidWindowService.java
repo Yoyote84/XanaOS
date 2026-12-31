@@ -31,6 +31,7 @@ final class AndroidWindowService {
     private static final String TAG = "XanaOSAndroidWindows";
     private static final int DEFAULT_DPI = 160;
     private static final int MAX_REQUESTS_PER_POLL = 4;
+    private static final int MAX_ANDROID_WINDOWS = 4;
     private static final long MAX_GESTURE_MS = 5_000L;
 
     private static AndroidWindowService instance;
@@ -195,6 +196,14 @@ final class AndroidWindowService {
         AndroidWindowFrameStore frames = null;
         try {
             frames = new AndroidWindowFrameStore(new File(windowsDirectory, request.id + ".frame"));
+            synchronized (this) {
+                if (byRequest.size() >= MAX_ANDROID_WINDOWS) {
+                    frames.status(4);
+                    frames.close();
+                    writeFailure(request.id, "XanaOS prend actuellement en charge au maximum quatre fenêtres Android.");
+                    return;
+                }
+            }
             WindowSession session = new WindowSession(request, frames);
             AndroidWindowHost.Window window = host.open(
                     request.component, request.label, request.width, request.height, DEFAULT_DPI);
