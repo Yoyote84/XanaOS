@@ -53,6 +53,7 @@ final class Updates {
 
     /** Retained for the upstream development/test hooks. */
     static String pretendCurrent, pretendLatest;
+    private static volatile String lastCheckError;
 
     private Updates() { }
 
@@ -123,10 +124,12 @@ final class Updates {
                 return;
             }
             boolean enabled = on(activity);
+            String message = activity.getString(R.string.update_yours, version(activity)) + "\n"
+                    + activity.getString(enabled ? R.string.update_is_on : R.string.update_is_off);
+            if (lastCheckError != null) message += "\n\n" + lastCheckError;
             new AlertDialog.Builder(activity)
-                    .setTitle(R.string.update_none)
-                    .setMessage(activity.getString(R.string.update_yours, version(activity)) + "\n"
-                            + activity.getString(enabled ? R.string.update_is_on : R.string.update_is_off))
+                    .setTitle(lastCheckError == null ? R.string.update_none : R.string.update_unknown)
+                    .setMessage(message)
                     .setNeutralButton(enabled ? R.string.update_turn_off : R.string.update_turn_on,
                             (dialog, which) -> turn(activity, !enabled))
                     .setPositiveButton(R.string.close, null)
@@ -145,12 +148,14 @@ final class Updates {
     private static void ask(Activity activity, Answer callback) {
         new Thread(() -> {
             Release release = null;
+            lastCheckError = null;
             try {
                 release = pretendLatest == null ? latest() : latestForTest(activity, pretendLatest);
                 if (release != null) {
                     prefs(activity).edit().putString("latest version", release.version).apply();
                 }
             } catch (Exception error) {
+                lastCheckError = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
                 Log.w(Kernel.TAG, "XanaOS update check failed", error);
             }
             final Release result = release;
