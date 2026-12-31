@@ -272,6 +272,8 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             if (app->icon) {
                 SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(app->icon));
                 SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(app->icon));
+                SetClassLongPtrW(hwnd, GCLP_HICON, reinterpret_cast<LONG_PTR>(app->icon));
+                SetClassLongPtrW(hwnd, GCLP_HICONSM, reinterpret_cast<LONG_PTR>(app->icon));
                 InvalidateRect(hwnd, nullptr, TRUE);
             }
         }
