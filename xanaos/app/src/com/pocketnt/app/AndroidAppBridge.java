@@ -49,7 +49,12 @@ final class AndroidAppBridge {
     static void stop(MainActivity activity) {
         if (desktop.get() != activity) return;
         MAIN.removeCallbacks(POLL);
-        desktop = new WeakReference<>(null);
+        // Keep the weak reference while MainActivity is merely paused (for example
+        // while the Android catalogue is open). It is still the live PocketNT host
+        // that receives the Win32 launch command. Drop it only when the activity ends.
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            desktop = new WeakReference<>(null);
+        }
     }
 
     /** Launches a real Win32 helper window; Android remains the renderer of the app task. */
