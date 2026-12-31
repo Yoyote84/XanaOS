@@ -233,6 +233,11 @@ final class AndroidWindowService {
                 }
             }
             WindowSession session = new WindowSession(request, frames);
+            // The helper creates the event file before publishing the .req file. Open it
+            // before starting Android so an immediate user close cannot remove the path
+            // before this process has an open handle to consume the final C event.
+            File events = new File(windowsDirectory, request.id + ".events");
+            if (events.isFile()) session.events = new RandomAccessFile(events, "r");
             AndroidWindowHost.Window window = host.open(
                     request.component, request.label, request.width, request.height, DEFAULT_DPI);
             session.window = window;
@@ -240,8 +245,6 @@ final class AndroidWindowService {
                 byRequest.put(request.id, session);
                 byWindow.put(window.id, session);
             }
-            File events = new File(windowsDirectory, request.id + ".events");
-            if (events.isFile()) session.events = new RandomAccessFile(events, "r");
             Log.i(TAG, "Android app window ready: " + request.packageName + " / display " + window.displayId);
         } catch (Exception error) {
             if (frames != null) {
