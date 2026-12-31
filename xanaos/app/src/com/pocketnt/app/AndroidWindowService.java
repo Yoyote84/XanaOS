@@ -3,6 +3,8 @@ package com.pocketnt.app;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Path;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -18,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Connects native Win32 window helper requests to Android VirtualDisplay tasks.
@@ -40,6 +43,9 @@ final class AndroidWindowService {
     private final File windowsDirectory;
     private final AndroidVirtualDisplayProvider provider;
     private final AndroidWindowHost host;
+    private final HandlerThread workerThread;
+    private final Handler worker;
+    private final AtomicBoolean pollQueued = new AtomicBoolean(false);
     private final Map<String, WindowSession> byRequest = new HashMap<>();
     private final Map<Long, WindowSession> byWindow = new HashMap<>();
 
@@ -90,12 +96,14 @@ final class AndroidWindowService {
             current = instance;
         }
         if (current == null) return;
-        current.acceptRequests();
-        current.pollEvents();
+        current.schedulePoll();
     }
 
     private AndroidWindowService(Context context) {
         this.context = context;
+        workerThread = new HandlerThread("XanaOS-AndroidWindowService");
+        workerThread.start();
+        worker = new Handler(workerThread.getLooper());
         windowsDirectory = new File(context.getFilesDir(), "rootfs/ProgramData/XanaOS/windows");
         if (!windowsDirectory.isDirectory()) windowsDirectory.mkdirs();
         provider = new AndroidVirtualDisplayProvider(context);
@@ -124,6 +132,19 @@ final class AndroidWindowService {
 
             @Override public void onFailure(AndroidWindowHost.Window window, Throwable error) {
                 Log.e(TAG, "Android window failure: " + window.label, error);
+            }
+        });
+    }
+
+    /** Keep filesystem IO, VirtualDisplay calls and image-session setup off the UI thread. */
+    private void schedulePoll() {
+        if (!pollQueued.compareAndSet(false, true)) return;
+        worker.post(() -> {
+            try {
+                acceptRequests();
+                pollEvents();
+            } finally {
+                pollQueued.set(false);
             }
         });
     }
