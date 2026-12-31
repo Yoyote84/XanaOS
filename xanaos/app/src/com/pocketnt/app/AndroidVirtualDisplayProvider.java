@@ -46,18 +46,15 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
     }
 
     @Override public boolean isAvailable() {
-        return displays != null
-                && context.getPackageManager().hasSystemFeature(
-                    PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS);
+        // Some vendor builds omit the feature string while still implementing
+        // app-owned virtual displays. Probe the actual operation at launch time.
+        return displays != null;
     }
 
     @Override public String unavailableReason() {
         if (displays == null) return "DisplayManager n'est pas disponible.";
-        if (!context.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-            return "One UI n'annonce pas la prise en charge du lancement d'activités sur écrans secondaires.";
-        }
-        return "Android refuse le lancement de cette application sur l'écran virtuel.";
+        return "Android ou One UI refuse le lancement de cette application sur l'écran virtuel. "
+                + "Le système peut réserver cette fonction aux écrans de confiance ou aux applications privilégiées.";
     }
 
     @Override
