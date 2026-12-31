@@ -181,6 +181,12 @@ def main() -> None:
         raise SystemExit("Les libellés du service d'accessibilité XanaOS sont absents.")
     if 'void startWindowsProgram(String command)' not in main_activity:
         raise SystemExit("Le shell PocketNT ne sait pas lancer le helper Windows.")
+    if "session.kernel.updateXanaOSProgram();" not in main_activity:
+        raise SystemExit("Le helper Win32 n'est pas actualisé dans les rootfs Windows déjà installés.")
+    for feature in ("void updateXanaOSProgram()", 'getAssets().open("xanaosandroid.exe")',
+                    "System32/XanaOSAndroid.exe"):
+        if feature not in kernel:
+            raise SystemExit("La mise à jour ciblée du helper Windows est incomplète : " + feature)
     if 'android.permission.BIND_ACCESSIBILITY_SERVICE' not in manifest:
         raise SystemExit("Le service de gestes tactiles n'est pas déclaré.")
     if 'xanaosandroid.exe' not in kernel or 'xanaosandroid.exe' not in native_build:
