@@ -63,6 +63,14 @@ def main() -> None:
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").is_file()
+    window_host = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
+    window_surface = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
+    for feature in ("interface Provider", "open(ComponentName", "dispatchMotionEvent", "dispatchKeyEvent", "provider.launch", "provider.resize", "provider.focus"):
+        assert feature in window_host, "Android window host contract is incomplete: " + feature
+    for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage", "rowStride", "pixelStride", "close()"):
+        assert feature in window_surface, "Android window frame bridge is incomplete: " + feature
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java").is_file()
