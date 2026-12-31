@@ -15,6 +15,11 @@ APP_ID = "com.xanaos.launcher"
 def require_replace(text: str, old: str, new: str, label: str) -> str:
     """Apply one replacement, or accept a source already patched by XanaOS."""
     if old in text:
+        # If the replacement intentionally contains the old block (for example,
+        # when adding a method next to an existing one), recognize the completed
+        # replacement before trying to apply it again.
+        if old in new and new and new in text:
+            return text
         return text.replace(old, new, 1)
     if new and new in text:
         return text
@@ -216,18 +221,28 @@ def patch_java(source: Path) -> None:
     void screenProfile(String nextProfile) {
         if (nextProfile == null || nextProfile.equals(screenProfile)) return;
         android.content.SharedPreferences prefs = getContext().getSharedPreferences("app", Context.MODE_PRIVATE);
-        if (screenProfile != null) {
-            prefs.edit()
-                    .putFloat(screenProfile + "viewport_zoom", zoom)
-                    .putFloat(screenProfile + "viewport_pan_x", panX)
-                    .putFloat(screenProfile + "viewport_pan_y", panY)
-                    .apply();
-        }
+        saveViewport();
         screenProfile = nextProfile;
         zoom = Math.max(1f, Math.min(5f, prefs.getFloat(screenProfile + "viewport_zoom", 1f)));
         panX = prefs.getFloat(screenProfile + "viewport_pan_x", 0f);
         panY = prefs.getFloat(screenProfile + "viewport_pan_y", 0f);
         invalidate();
+    }
+
+    /** Persist the active viewport so Android activity recreation cannot discard it. */
+    private void saveViewport() {
+        if (screenProfile == null) return;
+        getContext().getSharedPreferences("app", Context.MODE_PRIVATE).edit()
+                .putFloat(screenProfile + "viewport_zoom", zoom)
+                .putFloat(screenProfile + "viewport_pan_x", panX)
+                .putFloat(screenProfile + "viewport_pan_y", panY)
+                .apply();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        saveViewport();
+        super.onDetachedFromWindow();
     }
 '''),
         ],
