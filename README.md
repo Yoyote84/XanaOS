@@ -9,7 +9,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
 - gestion des applications Android depuis le menu PocketNT : recherche, favoris, paramètres, désinstallation et raccourcis vers le bureau Windows ;
-- prototype technique des futures fenêtres Android intégrées : cycle de vie des fenêtres et capture de trames RGBA ; fournisseur privilégié et raccordement au compositeur natif encore à réaliser ;
+- fenêtres Android dans le bureau PocketNT : helper Win32 natif, écrans virtuels Android, partage d'images et gestes tactiles facultatifs via Accessibilité ; clavier, presse-papiers, audio et tests matériels restent à compléter ;
 - diagnostic en direct des manettes Bluetooth/USB et filtre PocketNT plus tolérant ;
 - moteur amont PocketNT épinglé sur la version stable v0.5.5 ;
 - profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
@@ -27,7 +27,9 @@ Sur l’écran intérieur, le bureau Windows devient l’accueil lorsque XanaOS 
 
 ## Applications Android
 
-Depuis le menu PocketNT, **Applications Android** ouvre un catalogue à trois onglets : **Windows**, **Android** et **Favoris**. Windows affiche les programmes déjà installés via le catalogue natif de PocketNT ; Android affiche les applications lançables du téléphone. Un appui ouvre l'application Android ; un appui long donne accès à ses paramètres, à sa désinstallation confirmée par Android, aux favoris et à la création d'un raccourci batch sur le bureau Windows. Ce raccourci demande à l'hôte XanaOS de lancer l'application Android : il ne la transforme pas en programme Win32. Le catalogue Android présente les activités lanceuses déclarées par le système et ne demande pas `QUERY_ALL_PACKAGES`. Les applications restent pour l'instant des activités Android séparées : le nouveau prototype de surface ne les transforme pas encore en fenêtres Windows. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md) et [l'architecture des fenêtres intégrées](docs/ANDROID-WINDOWS-ARCHITECTURE.md).
+Depuis le menu PocketNT, **Applications Android** ouvre un catalogue à trois onglets : **Windows**, **Android** et **Favoris**. Un appui lance le helper `XanaOSAndroid.exe`, qui crée une vraie fenêtre Win32 dans le bureau PocketNT. L'application elle-même reste une activité Android sur un écran virtuel dédié ; ses images sont transmises à la fenêtre Windows. Les fenêtres utilisent donc le gestionnaire Win32 de PocketNT pour le déplacement, le redimensionnement, l'ordre Z, la barre des tâches et Alt+Tab. Les paramètres, favoris et désinstallations restent gérés par Android. Voir [docs/ANDROID-APPS.md](docs/ANDROID-APPS.md).
+
+**Limites actuelles des fenêtres Android :** Android/One UI peut refuser l'exécution d'une application sur un écran virtuel non privilégié. Le tactile nécessite l'activation manuelle du service Contrôle tactile XanaOS dans Accessibilité. Le clavier, le presse-papiers, l'audio par application et les icônes Android natives dans la barre des tâches ne sont pas encore raccordés ; le rendu actuel copie les images via CPU. Aucune validation matérielle sur le Galaxy Z Flip6 n'est encore disponible. Voir [l'architecture des fenêtres intégrées](docs/ANDROID-WINDOWS-ARCHITECTURE.md).
 
 ## Manettes Bluetooth et USB
 
@@ -77,9 +79,7 @@ Prérequis de compilation : Java 21, Android SDK/NDK, Ninja et Zig.
 git clone https://github.com/Yoyote84/XanaOS.git
 cd XanaOS
 git clone --depth 1 --branch v0.5.5 https://github.com/everettjf/PocketNT.git ../PocketNT
-python3 scripts/apply-pocketnt-patches.py ../PocketNT
-python3 scripts/verify-patched-source.py ../PocketNT
-POCKETNT_APP_ID=com.xanaos.launcher bash ../PocketNT/scripts/build_apk.sh
+bash scripts/build-xanaos.sh ../PocketNT
 ~~~
 
 Le workflow GitHub Actions automatise la préparation complète et renomme l’APK final en XanaOS-X.Y.Z.apk.
