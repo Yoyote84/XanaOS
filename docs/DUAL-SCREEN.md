@@ -8,8 +8,8 @@ Le téléphone ne montre normalement qu'un de ses deux panneaux à la fois. Il n
 
 ## Comportement prévu
 
-- **Écran intérieur** : conserve son propre profil de résolution Windows, échelle/DPI, format du bureau, zoom, lissage, étirement, ajustement clavier et marges de sécurité.
-- **FlexWindow** : dispose d'un profil distinct avec sa propre résolution, échelle/DPI, format, zoom et réglages tactiles.
+- **Écran intérieur** : conserve son propre profil de résolution Windows, échelle/DPI, format du bureau, zoom et déplacement tactile (panoramique), lissage, étirement, ajustement clavier et marges de sécurité.
+- **FlexWindow** : dispose d'un profil distinct avec sa propre résolution, échelle/DPI, format, zoom, panoramique et réglages tactiles.
 - **Fermeture du téléphone** : lorsque One UI et Lib Launcher relancent XanaOS sur le FlexWindow, le code détecte le profil de couverture à partir des dimensions de la fenêtre et applique les réglages cover.
 - **Réouverture** : le profil main est réappliqué. Les réglages enregistrés pour l'écran intérieur n'ont pas été remplacés par ceux du FlexWindow.
 - **Session Windows** : PocketNT conserve la même session et les mêmes applications ouvertes tant que le processus de session reste actif.
@@ -29,7 +29,7 @@ Les anciennes préférences PocketNT sont conservées comme valeurs de secours :
 2. les anciennes préférences portrait/paysage sont reprises si le profil n'existe pas ;
 3. les anciens réglages globaux restent la dernière valeur de secours.
 
-À partir du moment où l'utilisateur modifie un réglage depuis l'écran intérieur ou le FlexWindow, celui-ci est sauvegardé dans le profil correspondant. Les deux ensembles ne s'écrasent plus.
+À partir du moment où l'utilisateur modifie un réglage depuis l'écran intérieur ou le FlexWindow, celui-ci est sauvegardé dans le profil correspondant. Le zoom et le déplacement de la vue sont également sauvegardés séparément. Les deux ensembles ne s'écrasent plus.
 
 ## Limites
 
