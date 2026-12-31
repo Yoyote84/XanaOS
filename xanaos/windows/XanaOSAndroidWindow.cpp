@@ -34,6 +34,7 @@ struct App {
     std::wstring basePath;
     std::wstring framePath;
     std::wstring eventsPath;
+    std::wstring iconPath;
     HANDLE events = INVALID_HANDLE_VALUE;
     HANDLE frameFile = INVALID_HANDLE_VALUE;
     HANDLE frameMapping = nullptr;
@@ -45,6 +46,7 @@ struct App {
     LONG lastStatus = -1;
     bool mouseDown = false;
     HWND hwnd = nullptr;
+    HICON icon = nullptr;
 };
 
 std::wstring join(const std::wstring& left, const std::wstring& right) {
@@ -252,6 +254,7 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
     case WM_CREATE: {
         app->eventsPath = join(app->basePath, app->id + L".events");
         app->framePath = join(app->basePath, app->id + L".frame");
+        app->iconPath = join(app->basePath, app->id + L".ico");
         app->hwnd = hwnd;
         app->events = CreateFileW(app->eventsPath.c_str(), FILE_APPEND_DATA,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
@@ -263,6 +266,15 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         return 0;
     }
     case WM_TIMER: {
+        if (!app->icon && GetFileAttributesW(app->iconPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            app->icon = static_cast<HICON>(LoadImageW(nullptr, app->iconPath.c_str(), IMAGE_ICON,
+                0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE));
+            if (app->icon) {
+                SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(app->icon));
+                SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(app->icon));
+                InvalidateRect(hwnd, nullptr, TRUE);
+            }
+        }
         bool changed = frameChanged(app);
         if (app->header && app->header->status != app->lastStatus) {
             app->lastStatus = app->header->status;
@@ -348,6 +360,11 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             CloseHandle(app->events);
             app->events = INVALID_HANDLE_VALUE;
         }
+        if (app->icon) {
+            DestroyIcon(app->icon);
+            app->icon = nullptr;
+        }
+        DeleteFileW(app->iconPath.c_str());
         PostQuitMessage(0);
         return 0;
     default:
