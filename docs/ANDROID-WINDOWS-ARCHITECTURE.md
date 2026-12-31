@@ -143,6 +143,19 @@ Critère de passage : un flux vidéo stable et des entrées bidirectionnelles su
 - tests de charge, mémoire, batterie, sécurité et compatibilité des applications protégées ;
 - documentation et tests automatisés.
 
+## Code présent dans XanaOS après la première tranche
+
+- `xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java` définit le contrat du fournisseur privilégié et gère le cycle de vie des fenêtres (ouvrir, redimensionner, focaliser, transmettre clavier/souris, fermer). Il refuse de prétendre qu'une fenêtre intégrée existe si aucun fournisseur réel n'est disponible.
+- `xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java` crée une sortie `ImageReader` RGBA_8888 limitée à deux images, récupère la dernière trame, copie les pixels avec leurs strides et libère immédiatement le buffer Android. C'est le chemin CPU de preuve de faisabilité, pas l'optimisation finale GPU.
+- `scripts/apply-pocketnt-patches.py` copie ces deux fichiers dans la source PocketNT compilée.
+- `scripts/test-project.py` et `scripts/verify-patched-source.py` contrôlent leur présence et les contrats de base.
+
+**Ce code n'active pas encore les fenêtres dans le bureau** : aucun `Provider` concret n'est livré, l'application Android n'est pas encore lancée sur un écran virtuel par XanaOS et le flux d'images n'est pas encore raccordé au framebuffer du compositeur win32k. Le catalogue et le lancement Android actuels restent inchangés.
+
+## Licence de Dextop
+
+Dextop est publié sous GPL-3.0. La présente tranche n'en copie aucun fichier : elle reprend le découpage fonctionnel (contrôle de tâches, écran virtuel, surface et injection) sous forme de contrats XanaOS indépendants. Avant d'intégrer une portion du code Dextop, il faudra vérifier la compatibilité des licences de PocketNT et de XanaOS et respecter les obligations GPL-3.0 (notamment les notices et la fourniture du code source correspondant si un dérivé est distribué).
+
 ## Risques et limites à ne pas masquer
 
 - Les API TaskOrganizer, ActivityTaskManager, SurfaceControl et injection d'événements utilisées par les environnements de bureau peuvent être cachées, restreintes ou changer entre versions Android.
