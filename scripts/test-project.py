@@ -91,7 +91,7 @@ def main() -> None:
         assert feature in frame_store, "Shared Android frame store is incomplete: " + feature
     for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\""):
         assert feature in window_service, "Android window service is incomplete: " + feature
-    for feature in ("setDisplayId(displayId)", "dispatchGesture("):
+    for feature in ('getMethod("setDisplayId", int.class)', "setDisplay.invoke(builder, displayId)", "dispatchGesture("):
         assert feature in accessibility, "Touch routing service is incomplete: " + feature
     assert 'android:canPerformGestures="true"' in accessibility_xml
     assert 'android:canRetrieveWindowContent="false"' in accessibility_xml
