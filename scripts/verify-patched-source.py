@@ -167,8 +167,8 @@ def main() -> None:
     for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
         if feature not in android_window_frame_store:
             raise SystemExit("Le stockage d'images des fenêtres Windows est incomplet : " + feature)
-    if "java.lang.invoke.VarHandle" in android_window_frame_store:
-        raise SystemExit("La barrière mémoire ne doit pas introduire une référence DEX non disponible sur API 26.")
+    if "import java.lang.invoke.VarHandle" in android_window_frame_store or "VarHandle.releaseFence()" in android_window_frame_store:
+        raise SystemExit("La barrière mémoire ne doit pas introduire une référence DEX directe non disponible sur API 26.")
     for feature in ("GestureDescription.Builder()", ".setDisplayId(displayId)", "dispatchGesture("):
         if feature not in accessibility_service:
             raise SystemExit("Le routage tactile Android est incomplet : " + feature)
