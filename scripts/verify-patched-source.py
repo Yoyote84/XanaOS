@@ -83,7 +83,8 @@ def main() -> None:
     if "static String read(String address)" not in updates:
         raise SystemExit("La méthode read(String) utilisée par le catalogue de configuration Windows a été supprimée.")
     for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
-                    "canRequestPackageInstalls", "MessageDigest.getInstance", "PackageInstaller"):
+                    "canRequestPackageInstalls", "MessageDigest.getInstance", "PackageInstaller",
+                    "USER_ACTION_REQUIRED"):
         if feature not in updates:
             raise SystemExit("Le mécanisme de mise à jour intégré est incomplet : " + feature)
     for feature in ("STATUS_PENDING_USER_ACTION", "startActivity(confirmation)", "STATUS_SUCCESS"):
