@@ -16,7 +16,7 @@ Le téléphone ne montre normalement qu'un de ses deux panneaux à la fois. Il n
 
 ## Détection du panneau
 
-Le SM-F741B est identifié par son modèle Android. Sur cet appareil seulement, XanaOS distingue le FlexWindow presque carré de l'écran intérieur, beaucoup plus allongé, en utilisant les dimensions publiques de la fenêtre Android (WindowMetrics sur Android 11 et ultérieur, métriques de ressources sur les versions antérieures).
+Le SM-F741B est identifié par son modèle Android. Sur cet appareil seulement, XanaOS distingue le FlexWindow presque carré de l'écran intérieur, beaucoup plus allongé, en utilisant les dimensions publiques de la fenêtre Android (WindowMetrics sur Android 11 et ultérieur, interrogées par réflexion pour ne pas introduire de références DEX API 30), avec les métriques de ressources comme solution de repli sur Android 10 ou en cas d'indisponibilité.
 
 Aucune API Samsung privée, permission spéciale ou service d'accessibilité n'est nécessaire pour séparer les préférences. Les autres appareils conservent les clés de préférences historiques.
 
