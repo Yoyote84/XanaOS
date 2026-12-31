@@ -1,29 +1,34 @@
 # Catalogue et gestion des applications Android
 
-Le menu PocketNT ouvre **Applications Android**, un catalogue avec trois onglets : **Windows**, **Android** et **Favoris**. L'onglet Windows ouvre le catalogue existant de PocketNT qui liste les programmes Windows installés ; l'onglet Android affiche les applications du téléphone ; Favoris filtre les applications Android épinglées. L'onglet Android liste les activités de lancement visibles via les filtres `MAIN` et `LAUNCHER`. Aucune permission globale `QUERY_ALL_PACKAGES` n'est demandée.
+Le menu PocketNT ouvre **Applications Android**, avec trois onglets : **Windows**, **Android** et **Favoris**. Windows liste les programmes installés dans PocketNT ; Android liste les activités Android visibles avec `MAIN` et `LAUNCHER` ; Favoris filtre les applications Android épinglées. XanaOS ne demande pas `QUERY_ALL_PACKAGES`.
 
-## Utilisation
+## Ouvrir une application dans le bureau Windows
 
-- Appui simple : lancer l'application. Elle s'exécute comme application Android native au-dessus du bureau PocketNT.
-- Appui long : ouvrir son menu de gestion.
-- **Paramètres de l'application** : ouvrir directement la fiche Android de l'application (stockage, autorisations, notifications et autres options proposées par le système).
-- **Désinstaller** : demander à Android d'ouvrir son interface système de confirmation. XanaOS ne désinstalle pas silencieusement les applications.
-- **Favoris** : ajouter ou retirer une application de la rubrique Favoris. La sélection est stockée localement dans les préférences XanaOS.
-- **Créer un raccourci sur le bureau Windows** : ajouter un fichier batch au bureau Windows virtuel. Lorsqu'il est lancé dans Windows, il dépose une demande locale que le pont Android actif de XanaOS consomme et utilise pour lancer l'application correspondante.
+Un appui sur une application demande maintenant à PocketNT de lancer `C:\Windows\System32\XanaOSAndroid.exe`. Ce helper crée une vraie fenêtre Win32 de premier niveau ; son titre reprend le nom de l'application. PocketNT gère ensuite le cadre, la barre de titre, le déplacement, le redimensionnement, l'ordre Z, la barre des tâches et Alt+Tab comme pour un programme Windows ordinaire.
 
-## Limites d'intégration
+Le contenu de la fenêtre n'est pas un exécutable Windows : il provient de la véritable activité Android lancée sur un écran virtuel dédié. XanaOS capture les images de cet écran puis les transmet au helper Win32 par un fichier partagé. Les données, autorisations, notifications et cycle de vie de l'application restent ceux d'Android.
 
-Les applications Android ne deviennent pas des exécutables Windows et ne sont pas exécutées dans une fenêtre Win32. Le raccourci du bureau est un lanceur Windows qui demande à l'hôte Android d'ouvrir une activité Android. Les fenêtres et le rendu de l'application restent gérés par Android.
+## Actions du catalogue
 
-Les raccourcis sont créés dans `C:\Users\user\Desktop` du disque C: virtuel de PocketNT. Le pont ne surveille les demandes que lorsque le bureau XanaOS est au premier plan ; il s'arrête lorsque l'application quitte le premier plan. Une demande non traitée reste dans le dossier local jusqu'au retour du bureau.
+- **Appui simple** : ouvrir l'application dans une fenêtre Windows PocketNT.
+- **Appui long → Paramètres** : ouvrir la fiche Android de l'application.
+- **Appui long → Désinstaller** : demander à Android d'afficher sa confirmation système.
+- **Appui long → Favori** : ajouter ou retirer l'application de la liste des favoris.
+- **Appui long → Créer un raccourci** : ajouter un fichier batch au bureau Windows ; il lance le même helper Win32.
+- **Activer le contrôle tactile** : ouvrir les paramètres Accessibilité pour permettre au service Contrôle tactile XanaOS d'envoyer des gestes vers l'écran virtuel.
+
+## Contrôle tactile
+
+Le tactile nécessite l'activation manuelle du service **Contrôle tactile XanaOS** dans Paramètres Android → Accessibilité. Le service ne demande pas l'accès au contenu des fenêtres (`canRetrieveWindowContent=false`) ; il utilise uniquement la capacité d'envoyer des gestes. Le prototype prend en charge les clics, glissements, appuis longs et défilements.
+
+## Limites actuelles
+
+Android et One UI peuvent refuser le lancement d'une application tierce sur un écran virtuel non privilégié. Certaines applications n'acceptent pas les écrans secondaires, le redimensionnement ou la capture d'écran (DRM, `FLAG_SECURE`, certaines banques et certains jeux). Le helper affiche alors un message d'échec plutôt qu'une fausse fenêtre fonctionnelle.
+
+Le prototype n'injecte pas encore le clavier ou l'IME Windows dans l'application Android. Le presse-papiers et le routage audio par application ne sont pas encore synchronisés. L'icône affichée dans la barre des tâches est actuellement l'icône générique du helper ; le titre de la fenêtre utilise le nom Android. Le rendu copie les pixels via ImageReader et un fichier mappé CPU ; une voie GPU sera nécessaire pour optimiser la fluidité et la batterie.
 
 ## Confidentialité
 
-Le catalogue utilise la visibilité limitée déclarée dans le manifeste : seules les activités de lancement exposées par Android sont affichées. Il ne demande pas l'accès global aux paquets installés.
+Le catalogue utilise la visibilité limitée déclarée dans le manifeste : seules les activités de lancement exposées par Android sont affichées. Il ne demande pas l'accès global aux applications installées. Le service d'accessibilité ne lit pas le contenu des écrans et doit être activé manuellement.
 
-
-## Évolution prévue : fenêtres intégrées à PocketNT
-
-Le catalogue et le lancement natif décrits ci-dessus constituent le comportement de compatibilité actuel. L'objectif suivant est de présenter chaque application Android comme une fenêtre du bureau Windows PocketNT, avec composition dans le même ordre Z que les fenêtres Win32 et routage des entrées vers une tâche Android dédiée. Cette intégration n'est pas encore implémentée : elle nécessite une passerelle de surfaces et une extension du compositeur win32k, pas seulement un changement du catalogue ou du lanceur.
-
-L'architecture et le plan de réalisation sont documentés dans [ANDROID-WINDOWS-ARCHITECTURE.md](ANDROID-WINDOWS-ARCHITECTURE.md).
+Voir [ANDROID-WINDOWS-ARCHITECTURE.md](ANDROID-WINDOWS-ARCHITECTURE.md) pour le protocole, les composants natifs et les tests matériels restants.
