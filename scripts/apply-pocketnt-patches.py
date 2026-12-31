@@ -173,6 +173,13 @@ def patch_java(source: Path) -> None:
         "MainActivity.java": [
             ('return p.getInt("lies", p.getBoolean("turns", false) ? 2 : 0);  // "turns": until 0.2.8',
              'return p.getInt("lies", 2);  // XanaOS follows the phone orientation by default.'),
+            ('''        panel.typingHeight(typingHeight());
+        panel.post(this::onSize);''',
+             '''        panel.setSmoothWhenZoomed(savedSmoothZoom());
+        panel.setStretched(savedStretch());
+        panel.setZoomable(savedZoom());
+        panel.typingHeight(typingHeight());
+        panel.post(this::onSize);'''),
             ('.putInt(PREF_DISPLAY_SCALE, chosen[0])',
              '.putInt(profile + PREF_DISPLAY_SCALE, chosen[0])'),
             ('.putBoolean(PREF_SMOOTH_ZOOM, smooth)',
