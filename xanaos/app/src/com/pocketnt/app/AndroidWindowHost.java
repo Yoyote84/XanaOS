@@ -74,7 +74,7 @@ final class AndroidWindowHost implements AutoCloseable {
     private final Listener listener;
     private final AtomicLong ids = new AtomicLong(1);
     private final Map<Long, Entry> windows = new LinkedHashMap<>();
-    private boolean closed;
+    private volatile boolean closed;
 
     private static final class Entry {
         final Window window;
@@ -132,8 +132,9 @@ final class AndroidWindowHost implements AutoCloseable {
                     }
                 });
 
+        int displayId = -1;
         try {
-            int displayId = provider.launch(component, label, frames.surface(), width, height, densityDpi);
+            displayId = provider.launch(component, label, frames.surface(), width, height, densityDpi);
             if (displayId < 0) throw new IllegalStateException("Android n'a pas créé l'écran de l'application.");
             Window window = new Window(id, component, label, displayId, width, height, densityDpi);
             holder[0] = window;
@@ -144,6 +145,11 @@ final class AndroidWindowHost implements AutoCloseable {
             listener.onOpened(window);
             return window;
         } catch (Exception error) {
+            if (displayId >= 0) {
+                try { provider.close(displayId); } catch (RuntimeException closeError) {
+                    error.addSuppressed(closeError);
+                }
+            }
             frames.close();
             throw error;
         }
@@ -223,6 +229,8 @@ final class AndroidWindowHost implements AutoCloseable {
         if (entry == null) return;
         try {
             provider.close(entry.window.displayId);
+        } catch (RuntimeException error) {
+            listener.onFailure(entry.window, error);
         } finally {
             entry.frames.close();
             listener.onClosed(entry.window);
@@ -258,6 +266,8 @@ final class AndroidWindowHost implements AutoCloseable {
         if (entry == null) return;
         try {
             provider.close(entry.window.displayId);
+        } catch (RuntimeException error) {
+            listener.onFailure(entry.window, error);
         } finally {
             entry.frames.close();
             listener.onClosed(entry.window);
