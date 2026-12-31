@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     config = json.loads((ROOT / "upstream/versions.json").read_text(encoding="utf-8"))
+    assert config["xanaos_version"] == "0.2.1"
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
@@ -63,6 +64,13 @@ def main() -> None:
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java").is_file()
+    assert (ROOT / "xanaos/app/res/values/xanaos_updates.xml").is_file()
+    updater = (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
+    for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
+                    "canRequestPackageInstalls", "MessageDigest.getInstance"):
+        assert feature in updater, "Updater integration is missing: " + feature
     assert (ROOT / "docs/GAMEPADS.md").is_file()
     screen_profile = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
     assert 'Class.forName("android.view.WindowMetrics")' in screen_profile
