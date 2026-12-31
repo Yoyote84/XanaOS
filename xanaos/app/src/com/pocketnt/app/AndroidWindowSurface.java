@@ -1,0 +1,178 @@
+package com.pocketnt.app;
+
+import android.graphics.PixelFormat;
+import android.media.Image;
+import android.media.ImageReader;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.view.Surface;
+
+import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Bounded RGBA frame source for an Android task rendered into a VirtualDisplay.
+ *
+ * The display/task provider owns the VirtualDisplay. This class owns only its output
+ * ImageReader and copies each latest frame before releasing the Image, so consumers
+ * never retain a buffer that Android may recycle.
+ *
+ * This is the CPU/readback prototype path. A SurfaceControl/GPU import is the intended
+ * optimized path once PocketNT's native compositor can import Android buffers directly.
+ */
+final class AndroidWindowSurface implements AutoCloseable {
+    private static final int MAX_IMAGES = 2;
+    private static final long MAX_PIXELS = 16_777_216L;
+
+    interface Listener {
+        /** Called on the dedicated frame thread. The frame's RGBA bytes are immutable. */
+        void onFrame(Frame frame);
+
+        default void onFailure(Throwable error) { }
+    }
+
+    static final class Frame {
+        final int width;
+        final int height;
+        final int rowStride;
+        final int pixelStride;
+        final long timestampNs;
+        private final byte[] rgba;
+
+        Frame(int width, int height, int rowStride, int pixelStride, long timestampNs, byte[] rgba) {
+            this.width = width;
+            this.height = height;
+            this.rowStride = rowStride;
+            this.pixelStride = pixelStride;
+            this.timestampNs = timestampNs;
+            this.rgba = rgba;
+        }
+
+        /** Read-only view over RGBA_8888 bytes; row padding is described by rowStride. */
+        ByteBuffer pixels() {
+            return ByteBuffer.wrap(rgba).asReadOnlyBuffer();
+        }
+
+        int byteCount() {
+            return rgba.length;
+        }
+    }
+
+    private final HandlerThread thread;
+    private final Handler handler;
+    private final Listener listener;
+    private final AtomicBoolean closed = new AtomicBoolean(false);
+    private ImageReader reader;
+
+    AndroidWindowSurface(int width, int height, Listener listener) {
+        validateSize(width, height);
+        if (listener == null) throw new IllegalArgumentException("Un écouteur d'images est obligatoire.");
+        this.listener = listener;
+        thread = new HandlerThread("XanaOS-AndroidWindowFrames");
+        thread.start();
+        handler = new Handler(thread.getLooper());
+        reader = createReader(width, height);
+    }
+
+    private ImageReader createReader(int width, int height) {
+        ImageReader next = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, MAX_IMAGES);
+        next.setOnImageAvailableListener(this::receiveLatest, handler);
+        return next;
+    }
+
+    Surface surface() {
+        synchronized (this) {
+            ensureOpen();
+            return reader.getSurface();
+        }
+    }
+
+    synchronized int width() {
+        ensureOpen();
+        return reader.getWidth();
+    }
+
+    synchronized int height() {
+        ensureOpen();
+        return reader.getHeight();
+    }
+
+    /**
+     * Replaces the output surface. The caller must resize/rebind the associated
+     * VirtualDisplay to the returned Surface before closing the old one.
+     */
+    synchronized Surface replace(int width, int height) {
+        ensureOpen();
+        validateSize(width, height);
+        ImageReader next = createReader(width, height);
+        ImageReader previous = reader;
+        reader = next;
+        previous.setOnImageAvailableListener(null, null);
+        previous.close();
+        return next.getSurface();
+    }
+
+    private void receiveLatest(ImageReader source) {
+        if (closed.get()) return;
+        Image image = null;
+        try {
+            image = source.acquireLatestImage();
+            if (image == null) return;
+            if (image.getFormat() != PixelFormat.RGBA_8888) {
+                throw new IllegalStateException("Format de surface inattendu : " + image.getFormat());
+            }
+            Image.Plane[] planes = image.getPlanes();
+            if (planes == null || planes.length != 1) {
+                throw new IllegalStateException("La surface doit exposer un seul plan RGBA.");
+            }
+            Image.Plane plane = planes[0];
+            int width = image.getWidth();
+            int height = image.getHeight();
+            int rowStride = plane.getRowStride();
+            int pixelStride = plane.getPixelStride();
+            if (pixelStride < 4 || rowStride < width * pixelStride) {
+                throw new IllegalStateException("Pas de trame RGBA exploitable.");
+            }
+            ByteBuffer sourceBytes = plane.getBuffer().duplicate();
+            byte[] copy = new byte[sourceBytes.remaining()];
+            sourceBytes.get(copy);
+            Frame frame = new Frame(width, height, rowStride, pixelStride, image.getTimestamp(), copy);
+            listener.onFrame(frame);
+        } catch (RuntimeException error) {
+            report(error);
+        } finally {
+            if (image != null) image.close();
+        }
+    }
+
+    private void report(Throwable error) {
+        try {
+            listener.onFailure(error);
+        } catch (RuntimeException ignored) {
+            // Diagnostics must never terminate the frame-drain thread.
+        }
+    }
+
+    private static void validateSize(int width, int height) {
+        if (width < 64 || height < 64 || (long) width * height > MAX_PIXELS) {
+            throw new IllegalArgumentException("Dimensions de fenêtre Android hors limites.");
+        }
+    }
+
+    private void ensureOpen() {
+        if (closed.get() || reader == null) throw new IllegalStateException("La surface Android est fermée.");
+    }
+
+    @Override
+    public void close() {
+        if (!closed.compareAndSet(false, true)) return;
+        synchronized (this) {
+            if (reader != null) {
+                reader.setOnImageAvailableListener(null, null);
+                reader.close();
+                reader = null;
+            }
+        }
+        thread.quitSafely();
+    }
+}
