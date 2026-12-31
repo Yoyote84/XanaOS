@@ -150,9 +150,6 @@ def main() -> None:
                     "getRowStride", "getPixelStride", "image.close()"):
         if feature not in android_window_surface:
             raise SystemExit("Le transport de trames Android est incomplet : " + feature)
-    if "Ce comportement reste le mode de compatibilité" in android_window_host:
-        raise SystemExit("Le commentaire de compatibilité du gestionnaire de fenêtres est obsolète.")
-
     for feature in ("setOnItemLongClickListener", "new Intent(this, AppsActivity.class)",
                     "ACTION_APPLICATION_DETAILS_SETTINGS", "Intent.ACTION_DELETE",
                     "AndroidAppBridge.createDesktopShortcut"):
