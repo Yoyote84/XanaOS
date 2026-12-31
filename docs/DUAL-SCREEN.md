@@ -29,7 +29,7 @@ Les anciennes préférences PocketNT sont conservées comme valeurs de secours :
 2. les anciennes préférences portrait/paysage sont reprises si le profil n'existe pas ;
 3. les anciens réglages globaux restent la dernière valeur de secours.
 
-À partir du moment où l'utilisateur modifie un réglage depuis l'écran intérieur ou le FlexWindow, celui-ci est sauvegardé dans le profil correspondant. Le zoom et le déplacement de la vue sont également sauvegardés séparément. Les deux ensembles ne s'écrasent plus.
+À partir du moment où l'utilisateur modifie un réglage depuis l'écran intérieur ou le FlexWindow, celui-ci est sauvegardé dans le profil correspondant. Le zoom et le déplacement de la vue sont sauvegardés séparément à chaque changement de profil et lorsque la vue est détachée/détruite par Android. Une recréation de l'activité pendant un changement de panneau ne doit donc pas réinitialiser le cadrage. Les deux ensembles ne s'écrasent plus.
 
 ## Limites
 
