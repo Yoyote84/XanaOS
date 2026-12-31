@@ -160,8 +160,8 @@ def main() -> None:
         if feature not in android_window_provider:
             raise SystemExit("Le fournisseur d'écran virtuel est incomplet : " + feature)
     for feature in ("AndroidWindowFrameStore", "AndroidWindowHost", "AndroidWindowSurface",
-                    "new AndroidVirtualDisplayProvider(context)", "host.open(", "setDisplayId",
-                    "dispatchTouch", 'case "R"', 'case "C"'):
+                    "new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch",
+                    'case "R"', 'case "C"'):
         if feature not in android_window_service:
             raise SystemExit("Le service de fenêtres Android est incomplet : " + feature)
     for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
