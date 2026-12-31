@@ -14,7 +14,9 @@ Ce dépôt est désormais consacré à ce seul projet :
 - profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
 - reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
-- compilation et publication de l’APK XanaOS après validation.
+- mises à jour XanaOS intégrées : téléchargement de l’APK, contrôle SHA-256 et confirmation Android ;
+- APK officielles et sommes SHA-256 conservées dans les Releases publiques pour les installations de secours ;
+- compilation, vérification et publication de l’APK XanaOS après validation.
 
 ## Ce que XanaOS est — et n’est pas
 
@@ -60,7 +62,7 @@ Le fichier upstream/versions.json est la source de vérité.
 3. En cas de changement, le workflow prépare une pull request : mise à jour du commit amont, de l’API de compilation et de la version XanaOS.
 4. La CI construit l’application depuis le code amont épinglé, applique les modifications XanaOS, vérifie le manifeste HOME et compile l’APK.
 5. Après fusion et avec la clé de signature configurée, une release vX.Y.Z est publiée dans ce dépôt.
-6. L’application installée vérifie les releases XanaOS et ouvre l’installateur Android pour une mise à jour signée. **Le dépôt étant actuellement privé, ce contrôle embarqué ne pourra fonctionner qu’après publication d’un flux public de mises à jour ou ouverture publique des releases. Aucun jeton privé ne doit être intégré à l’APK.**
+6. L’application installée interroge l’API des releases publiques XanaOS. Lorsqu’une version stable plus récente est disponible, elle télécharge l’APK et SHA256SUMS.txt, vérifie le fichier, puis transmet l’installation à Android. Aucun jeton GitHub n’est intégré à l’APK.
 
 La CI ne modifie pas automatiquement le target SDK lors de chaque nouvelle API. Elle met à jour le SDK de compilation et laisse le target SDK inchangé jusqu’à ce que les comportements Android aient été évalués. Cela évite d’activer des changements de permissions ou de comportement sans test.
 
@@ -81,6 +83,12 @@ POCKETNT_APP_ID=com.xanaos.launcher bash ../PocketNT/scripts/build_apk.sh
 
 Le workflow GitHub Actions automatise la préparation complète et renomme l’APK final en XanaOS-X.Y.Z.apk.
 
+## Mises à jour et APK de secours
+
+Depuis « More → Check for a new version », XanaOS vérifie la dernière Release stable du dépôt public. L’application peut aussi effectuer un contrôle quotidien. Elle télécharge la nouvelle APK dans son cache, vérifie son SHA-256, son identifiant et sa version, puis ouvre la confirmation native Android via PackageInstaller. La première utilisation peut demander d’autoriser XanaOS à installer des applications depuis cette source. Android garde toujours le contrôle de l’installation et de la validation de la signature.
+
+Chaque Release publique conserve l’APK complète et SHA256SUMS.txt. Cette APK reste disponible même si XanaOS est désinstallé ou si ses données de cache sont supprimées. Les artefacts de test GitHub Actions ont une durée de conservation limitée et ne remplacent pas une Release officielle. Voir [docs/BUILD.md](docs/BUILD.md).
+
 ## Signature et mises à jour installables
 
 Pour publier des APK qui peuvent mettre à jour une installation XanaOS existante, il faut conserver **la même clé de signature**.
@@ -90,7 +98,7 @@ Créer une clé privée une seule fois, la sauvegarder hors du dépôt et enregi
 - XANAOS_SIGNING_KEY_ALIAS
 - XANAOS_SIGNING_KEY_PASSWORD
 
-Sans ces secrets, la CI produit un APK de test signé avec une clé temporaire et ne publie pas de release. Une clé différente ne peut pas mettre à jour une application déjà installée. Voir docs/BUILD.md.
+Sans ces secrets, la CI produit un APK de test signé avec une clé temporaire et ne publie pas de release officielle. Une clé différente ne peut pas mettre à jour une application déjà installée. Voir docs/BUILD.md.
 
 ## Limites à connaître
 
