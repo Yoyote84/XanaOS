@@ -83,6 +83,10 @@ def main() -> None:
     native_helper = (ROOT / "xanaos/windows/XanaOSAndroidWindow.cpp").read_text(encoding="utf-8")
     for feature in ("createVirtualDisplay(", "setLaunchDisplayId(displayId)", "isActivityStartAllowedOnDisplay", "setSurface(output)"):
         assert feature in window_provider, "VirtualDisplay provider is incomplete: " + feature
+    patcher_source = (ROOT / "scripts/apply-pocketnt-patches.py").read_text(encoding="utf-8")
+    assert "session.kernel.updateXanaOSProgram();" in patcher_source
+    assert "void updateXanaOSProgram()" in patcher_source
+    assert 'getAssets().open("xanaosandroid.exe")' in patcher_source
     for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
         assert feature in frame_store, "Shared Android frame store is incomplete: " + feature
     for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\""):
