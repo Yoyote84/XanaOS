@@ -207,7 +207,10 @@ final class AndroidWindowService {
             if (events.isFile()) session.events = new RandomAccessFile(events, "r");
             Log.i(TAG, "Android app window ready: " + request.packageName + " / display " + window.displayId);
         } catch (Exception error) {
-            if (frames != null) frames.close();
+            if (frames != null) {
+                frames.status(4); // the native Win32 window displays a clear launch failure
+                frames.close();
+            }
             Log.e(TAG, "Unable to open Android app window " + request.packageName, error);
             writeFailure(request.id, error.getMessage());
         }
