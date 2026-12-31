@@ -80,6 +80,8 @@ def main() -> None:
         raise SystemExit("Le vérificateur de mises à jour ne pointe pas vers XanaOS.")
     if "XanaOS-" not in updates or "PocketNT-" in updates:
         raise SystemExit("Le nom de l'APK téléchargée n'est pas celui de XanaOS.")
+    if "static String read(String address)" not in updates:
+        raise SystemExit("La méthode read(String) utilisée par le catalogue de configuration Windows a été supprimée.")
     for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
                     "canRequestPackageInstalls", "MessageDigest.getInstance", "PackageInstaller"):
         if feature not in updates:
