@@ -192,6 +192,18 @@ public final class AndroidAppsActivity extends Activity {
         desktopLp.leftMargin = dp(8);
         footer.addView(desktop, desktopLp);
 
+        TextView touch = footerButton(getString(R.string.xanaos_android_windows_enable_touch));
+        touch.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(R.string.xanaos_android_windows_enable_touch)
+                .setMessage(R.string.xanaos_android_windows_touch_explanation)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) ->
+                        XanaOSInputAccessibilityService.openSettings(this))
+                .show());
+        LinearLayout.LayoutParams touchLp = new LinearLayout.LayoutParams(0, dp(48), 1);
+        touchLp.leftMargin = dp(8);
+        footer.addView(touch, touchLp);
+
         LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(-1, dp(48));
         footerLp.topMargin = dp(8);
         page.addView(footer, footerLp);
@@ -282,15 +294,13 @@ public final class AndroidAppsActivity extends Activity {
     }
 
     private void open(AndroidApp app) {
-        Intent launch = new Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setComponent(app.component);
         try {
-            startActivity(launch);
-        } catch (Exception error) {
-            Toast.makeText(this, getString(R.string.xanaos_android_apps_unavailable, app.label),
+            AndroidAppBridge.launchEmbedded(this, app.packageName, app.component, app.label);
+            returnToDesktop();
+        } catch (IOException | RuntimeException error) {
+            String detail = error.getMessage() == null ? "Erreur inconnue" : error.getMessage();
+            Toast.makeText(this, getString(R.string.xanaos_android_windows_launch_failed, detail),
                     Toast.LENGTH_LONG).show();
-            loadApps();
         }
     }
 
@@ -344,7 +354,7 @@ public final class AndroidAppsActivity extends Activity {
 
     private void createDesktopShortcut(AndroidApp app) {
         try {
-            AndroidAppBridge.createDesktopShortcut(this, app.packageName, app.label);
+            AndroidAppBridge.createDesktopShortcut(this, app.packageName, app.component, app.label);
             Toast.makeText(this, getString(R.string.xanaos_android_apps_shortcut_created, app.label),
                     Toast.LENGTH_LONG).show();
         } catch (IOException | RuntimeException error) {
