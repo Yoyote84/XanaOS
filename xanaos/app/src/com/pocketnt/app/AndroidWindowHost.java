@@ -17,9 +17,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * A Provider is the privileged Android-side implementation: it must create an application
  * display, launch the requested task on it, resize/focus/close that task, and inject input.
- * The current XanaOS build deliberately does not install a Provider yet. Until the Dextop-
- * style privileged runtime and PocketNT native surface protocol are integrated, the existing
- * Android catalogue continues to launch apps normally instead of claiming window embedding.
+ * XanaOS currently supplies a public-API VirtualDisplay provider and a Win32 helper window
+ * which reads the shared frame file. Touch uses an opt-in AccessibilityService on Android 11+.
+ * Arbitrary keyboard injection and privileged trusted-display/task focus are not yet available;
+ * callers must report those limits rather than claim full input compatibility.
  */
 final class AndroidWindowHost implements AutoCloseable {
     interface Provider {
