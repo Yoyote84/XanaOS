@@ -87,6 +87,8 @@ def main() -> None:
                     "USER_ACTION_REQUIRED"):
         if feature not in updates:
             raise SystemExit("Le mécanisme de mise à jour intégré est incomplet : " + feature)
+    if "setRequireUserAction(" in updates:
+        raise SystemExit("Le setter API 31 ne doit pas introduire de référence directe sur les appareils Android 10.")
     for feature in ("STATUS_PENDING_USER_ACTION", "startActivity(confirmation)", "STATUS_SUCCESS"):
         if feature not in update_receiver:
             raise SystemExit("Le relais vers l'installateur Android est incomplet : " + feature)
