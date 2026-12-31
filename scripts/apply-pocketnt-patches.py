@@ -189,6 +189,8 @@ def copy_xanaos_integration_files(source: Path) -> None:
     updates_source = root / "xanaos/app/src/com/pocketnt/app/Updates.java"
     receiver_source = root / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java"
     update_strings_source = root / "xanaos/app/res/values/xanaos_updates.xml"
+    android_window_host_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java"
+    android_window_surface_source = root / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java"
     java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
     bridge_target = source / "app/src/com/pocketnt/app/AndroidAppBridge.java"
     diagnostics_target = source / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
@@ -197,6 +199,8 @@ def copy_xanaos_integration_files(source: Path) -> None:
     updates_target = source / "app/src/com/pocketnt/app/Updates.java"
     receiver_target = source / "app/src/com/pocketnt/app/UpdateInstallReceiver.java"
     update_strings_target = source / "app/res/values/xanaos_updates.xml"
+    android_window_host_target = source / "app/src/com/pocketnt/app/AndroidWindowHost.java"
+    android_window_surface_target = source / "app/src/com/pocketnt/app/AndroidWindowSurface.java"
     for origin, target in (
         (java_source, java_target),
         (bridge_source, bridge_target),
@@ -206,6 +210,8 @@ def copy_xanaos_integration_files(source: Path) -> None:
         (updates_source, updates_target),
         (receiver_source, receiver_target),
         (update_strings_source, update_strings_target),
+        (android_window_host_source, android_window_host_target),
+        (android_window_surface_source, android_window_surface_target),
     ):
         if not origin.is_file():
             raise SystemExit(f"Fichier d'intégration XanaOS manquant : {origin}")
