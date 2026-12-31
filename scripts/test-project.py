@@ -68,6 +68,7 @@ def main() -> None:
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java").is_file()
     assert (ROOT / "xanaos/app/res/values/xanaos_updates.xml").is_file()
     updater = (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
+    assert "static String read(String address)" in updater, "Keep the upstream reader API used by PocketNT Newest.java"
     for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
                     "canRequestPackageInstalls", "MessageDigest.getInstance"):
         assert feature in updater, "Updater integration is missing: " + feature
