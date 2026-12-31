@@ -63,6 +63,14 @@ def patch_manifest(source: Path, config: dict) -> None:
     if 'android.intent.action.MAIN' not in text or 'android.intent.category.HOME' not in text:
         raise SystemExit("Le manifeste ne déclare pas correctement l'activité d'accueil.")
 
+    if "android.permission.VIBRATE" not in text:
+        text = require_replace(
+            text,
+            "    <application",
+            '    <uses-permission android:name="android.permission.VIBRATE" />\\n\\n    <application',
+            "permission pour tester le retour haptique des manettes",
+        )
+
     query_intent = (
         '        <intent>\n'
         '            <action android:name="android.intent.action.MAIN" />\n'

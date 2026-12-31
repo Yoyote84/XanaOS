@@ -30,6 +30,8 @@ def main() -> None:
     for required in ("android.intent.action.MAIN", "android.intent.category.HOME", "android.intent.category.DEFAULT"):
         if required not in xml:
             raise SystemExit(f"Filtre Android absent : {required}")
+    if "android.permission.VIBRATE" not in xml:
+        raise SystemExit("Permission Android absente : VIBRATE")
     for component in (".AndroidAppsActivity", ".GamepadDiagnosticsActivity"):
         if component not in xml:
             raise SystemExit(f"Activité XanaOS absente de l'APK : {component}")

@@ -42,6 +42,7 @@ def main() -> None:
 
     required_manifest = [
         'android:icon="@drawable/xanaos_launcher"',
+        'android.permission.VIBRATE',
         'android.intent.action.MAIN',
         'android.intent.category.HOME',
         'android.intent.category.DEFAULT',
