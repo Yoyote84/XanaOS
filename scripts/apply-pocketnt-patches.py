@@ -64,11 +64,16 @@ def patch_manifest(source: Path, config: dict) -> None:
         raise SystemExit("Le manifeste ne déclare pas correctement l'activité d'accueil.")
 
     if "android.permission.VIBRATE" not in text:
-        text = require_replace(
-            text,
+        text = text.replace(
             "    <application",
-            '    <uses-permission android:name="android.permission.VIBRATE" />\\n\\n    <application',
-            "permission pour tester le retour haptique des manettes",
+            '    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application',
+            1,
+        )
+    if "android.permission.REQUEST_INSTALL_PACKAGES" not in text:
+        text = text.replace(
+            "    <application",
+            '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application',
+            1,
         )
 
     query_intent = (
@@ -105,6 +110,12 @@ def patch_manifest(source: Path, config: dict) -> None:
             '        <activity\n            android:name=".OldAndroid"',
             '        <activity\n            android:name=".GamepadDiagnosticsActivity"\n            android:enabled="@bool/fits"\n            android:exported="false"\n            android:screenOrientation="fullSensor"\n            android:resizeableActivity="true"\n            android:theme="@style/Apps" />\n        <activity\n            android:name=".OldAndroid"',
             "page de diagnostic des manettes",
+        )
+    if 'android:name=".UpdateInstallReceiver"' not in text:
+        text = text.replace(
+            "    </application>",
+            '        <receiver android:name=".UpdateInstallReceiver" android:enabled="true" android:exported="false" />\n    </application>',
+            1,
         )
     path.write_text(text, encoding="utf-8")
 
@@ -175,17 +186,26 @@ def copy_xanaos_integration_files(source: Path) -> None:
     diagnostics_source = root / "xanaos/app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
     screen_profile_source = root / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_source = root / "xanaos/app/res/values/xanaos_android_apps.xml"
+    updates_source = root / "xanaos/app/src/com/pocketnt/app/Updates.java"
+    receiver_source = root / "xanaos/app/src/com/pocketnt/app/UpdateInstallReceiver.java"
+    update_strings_source = root / "xanaos/app/res/values/xanaos_updates.xml"
     java_target = source / "app/src/com/pocketnt/app/AndroidAppsActivity.java"
     bridge_target = source / "app/src/com/pocketnt/app/AndroidAppBridge.java"
     diagnostics_target = source / "app/src/com/pocketnt/app/GamepadDiagnosticsActivity.java"
     screen_profile_target = source / "app/src/com/pocketnt/app/XanaosScreenProfile.java"
     strings_target = source / "app/res/values/xanaos_android_apps.xml"
+    updates_target = source / "app/src/com/pocketnt/app/Updates.java"
+    receiver_target = source / "app/src/com/pocketnt/app/UpdateInstallReceiver.java"
+    update_strings_target = source / "app/res/values/xanaos_updates.xml"
     for origin, target in (
         (java_source, java_target),
         (bridge_source, bridge_target),
         (diagnostics_source, diagnostics_target),
         (screen_profile_source, screen_profile_target),
         (strings_source, strings_target),
+        (updates_source, updates_target),
+        (receiver_source, receiver_target),
+        (update_strings_source, update_strings_target),
     ):
         if not origin.is_file():
             raise SystemExit(f"Fichier d'intégration XanaOS manquant : {origin}")
@@ -339,13 +359,6 @@ def patch_java(source: Path) -> None:
         return prefs.getBoolean(profile + key, prefs.getBoolean(legacy + key, prefs.getBoolean(key, fallback)));
     }
 '''),
-        ],
-        "Updates.java": [
-            ('private static final String REPO = "everettjf/PocketNT";',
-             'private static final String REPO = "Yoyote84/XanaOS";'),
-            ("PocketNT-update.apk", "XanaOS-update.apk"),
-            ("PocketNT-", "XanaOS-"),
-            ('c.setRequestProperty("User-Agent", "PocketNT");', 'c.setRequestProperty("User-Agent", "XanaOS");'),
         ],
         "About.java": [
             ("https://pocketnt.com", "https://github.com/Yoyote84/XanaOS"),
