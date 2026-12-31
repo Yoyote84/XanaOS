@@ -443,6 +443,12 @@ def patch_java(source: Path) -> None:
 
     main_path = base / "MainActivity.java"
     main_text = main_path.read_text(encoding="utf-8")
+    main_text = require_replace(
+        main_text,
+        "        session.kernel.tidy();",
+        "        session.kernel.tidy();\n        session.kernel.updateXanaOSProgram();",
+        "mise à jour du helper Android dans un rootfs existant",
+    )
     android_apps_tile = '        barTile(R.string.xanaos_android_apps, R.drawable.ic_menu_programs, 0xFF2563EB, () -> startActivity(new android.content.Intent(this, AndroidAppsActivity.class)));'
     if "R.string.xanaos_android_apps" not in main_text:
         main_text = require_replace(
@@ -480,6 +486,31 @@ def patch_java(source: Path) -> None:
         '{"pntshell.exe", "System32/pntshell.exe"},\n            {"xanaosandroid.exe", "System32/XanaOSAndroid.exe"},',
         "installation du helper Win32 XanaOS dans System32",
     )
+    if "void updateXanaOSProgram()" not in kernel_text:
+        kernel_text = require_replace(
+            kernel_text,
+            "    /** Puts the app's own Windows programs into the root, where they are missing or of another version. */",
+            '''    /** Refreshes only the XanaOS Android-window helper in an already installed Windows root. */
+    void updateXanaOSProgram() {
+        File to = new File(root(), "Windows/System32/XanaOSAndroid.exe");
+        File parent = to.getParentFile();
+        if (!parent.isDirectory()) return;
+        File part = new File(to.getPath() + ".new");
+        try (InputStream in = ctx.getAssets().open("xanaosandroid.exe")) {
+            byte[] now = readAll(in);
+            if (to.isFile() && Arrays.equals(now, Files.readAllBytes(to.toPath()))) return;
+            Files.write(part.toPath(), now);
+            if (!part.renameTo(to)) throw new IOException("rename " + part);
+            Log.i(TAG, "updated XanaOSAndroid.exe");
+        } catch (IOException error) {
+            part.delete();
+            Log.i(TAG, "XanaOSAndroid.exe not updated: " + error);
+        }
+    }
+
+    /** Puts the app's own Windows programs into the root, where they are missing or of another version. */''',
+            "actualisation ciblée du helper Win32",
+        )
     kernel_path.write_text(kernel_text, encoding="utf-8")
 
     build_path = source / "scripts/build_apk.sh"
