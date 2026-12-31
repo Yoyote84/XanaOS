@@ -89,7 +89,7 @@ final class AndroidAppBridge {
         String safe = safeLabel(label);
         String suffix = Integer.toHexString((packageName + component.flattenToString()).hashCode());
         File shortcut = new File(desktopFolder, safe + " - Android " + suffix + ".bat");
-        String executable = "C:\\\\Windows\\\\System32\\\\XanaOSAndroid.exe";
+        String executable = "C:\\Windows\\System32\\XanaOSAndroid.exe";
         String script = "@echo off\\r\\n"
                 + "start \\\"\\\" \\\"" + executable + "\\\\" "
                 + "\\\"" + packageName + "\\\" "
