@@ -45,6 +45,8 @@ def main() -> None:
     required_manifest = [
         'android:icon="@drawable/xanaos_launcher"',
         'android.permission.VIBRATE',
+        'android.permission.REQUEST_INSTALL_PACKAGES',
+        'android:name=".UpdateInstallReceiver"',
         'android.intent.action.MAIN',
         'android.intent.category.HOME',
         'android.intent.category.DEFAULT',
