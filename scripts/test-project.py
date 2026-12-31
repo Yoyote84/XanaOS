@@ -70,8 +70,10 @@ def main() -> None:
     updater = (ROOT / "xanaos/app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
     assert "static String read(String address)" in updater, "Keep the upstream reader API used by PocketNT Newest.java"
     for feature in ("releases/latest", "SHA256SUMS.txt", "PackageInstaller.SessionParams",
-                    "canRequestPackageInstalls", "MessageDigest.getInstance", "USER_ACTION_REQUIRED"):
+                    "canRequestPackageInstalls", "MessageDigest.getInstance", "USER_ACTION_REQUIRED",
+                    "without a direct API-31 method reference"):
         assert feature in updater, "Updater integration is missing: " + feature
+    assert "setRequireUserAction(" not in updater, "Keep PackageInstaller source compatible with API 26."
     assert (ROOT / "docs/GAMEPADS.md").is_file()
     screen_profile = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
     assert 'Class.forName("android.view.WindowMetrics")' in screen_profile
