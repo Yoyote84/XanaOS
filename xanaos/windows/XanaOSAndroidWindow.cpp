@@ -1,5 +1,3 @@
-#define UNICODE
-#define _UNICODE
 #include <windows.h>
 #include <windowsx.h>
 #include <shellapi.h>
@@ -44,6 +42,7 @@ struct App {
     LONG64 lastSequence = -1;
     int lastWidth = 0;
     int lastHeight = 0;
+    LONG lastStatus = -1;
     bool mouseDown = false;
     HWND hwnd = nullptr;
 };
