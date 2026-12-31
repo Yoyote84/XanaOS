@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xanaos_accessibility_service_name">Contrôle tactile XanaOS</string>
+    <string name="xanaos_accessibility_service_description">Transmet les gestes tactiles aux applications Android ouvertes dans les fenêtres Windows XanaOS. Ne lit pas le contenu de l’écran.</string>
+    <string name="xanaos_android_windows_enable_touch">Activer le contrôle tactile</string>
+    <string name="xanaos_android_windows_touch_explanation">Pour toucher une application Android depuis sa fenêtre Windows, Android demande d’activer le service d’accessibilité « Contrôle tactile XanaOS ». Il ne demande que l’envoi de gestes tactiles et ne lit pas le contenu des écrans.</string>
+    <string name="xanaos_android_windows_touch_status">Le contrôle tactile est actif.</string>
+    <string name="xanaos_android_windows_touch_unavailable">Active le service Contrôle tactile XanaOS dans les paramètres d’accessibilité pour utiliser le tactile dans les fenêtres Android.</string>
+    <string name="xanaos_android_windows_launch_failed">Impossible d’ouvrir l’application Android dans une fenêtre : %1$s</string>
+</resources>
