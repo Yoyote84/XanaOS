@@ -80,7 +80,7 @@ def main() -> None:
     assert "application d’accueil par défaut" in readme
     assert "Applications Android" in readme
     assert "gestion des applications Android" in readme
-    assert "Diagnostic des manettes" in readme
+    assert "Diagnostic manettes" in readme
     assert "Chromebook" not in readme
     assert "LineageOS" not in readme
     for path in (ROOT / ".github/workflows").glob("*.yml"):
