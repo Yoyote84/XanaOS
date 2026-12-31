@@ -19,7 +19,9 @@ def main() -> None:
     assert config["android"]["min_sdk"] == 26
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
+    assert (ROOT / "xanaos/app/src/com/pocketnt/app/XanaosScreenProfile.java").is_file()
     assert (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").is_file()
+    assert (ROOT / "docs/DUAL-SCREEN.md").is_file()
     assert (ROOT / "docs/ANDROID-APPS.md").is_file()
     assert (ROOT / ".github/workflows/build-apk.yml").is_file()
     assert (ROOT / ".github/workflows/upstream-update.yml").is_file()
