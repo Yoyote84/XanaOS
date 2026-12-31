@@ -79,6 +79,7 @@ def main() -> None:
     frame_store = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowFrameStore.java").read_text(encoding="utf-8")
     window_service = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowService.java").read_text(encoding="utf-8")
     accessibility = (ROOT / "xanaos/app/src/com/pocketnt/app/XanaOSInputAccessibilityService.java").read_text(encoding="utf-8")
+    accessibility_xml = (ROOT / "xanaos/app/res/xml/xanaos_accessibility_service.xml").read_text(encoding="utf-8")
     native_helper = (ROOT / "xanaos/windows/XanaOSAndroidWindow.cpp").read_text(encoding="utf-8")
     for feature in ("createVirtualDisplay(", "setLaunchDisplayId(displayId)", "isActivityStartAllowedOnDisplay", "setSurface(output)"):
         assert feature in window_provider, "VirtualDisplay provider is incomplete: " + feature
@@ -86,8 +87,10 @@ def main() -> None:
         assert feature in frame_store, "Shared Android frame store is incomplete: " + feature
     for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\""):
         assert feature in window_service, "Android window service is incomplete: " + feature
-    for feature in ("setDisplayId(displayId)", "dispatchGesture(", "canPerformGestures"):
+    for feature in ("setDisplayId(displayId)", "dispatchGesture("):
         assert feature in accessibility, "Touch routing service is incomplete: " + feature
+    assert 'android:canPerformGestures="true"' in accessibility_xml
+    assert 'android:canRetrieveWindowContent="false"' in accessibility_xml
     for feature in ("CreateWindowExW", "CreateFileMappingW", "StretchDIBits", "WM_LBUTTONDOWN", "WM_SIZE"):
         assert feature in native_helper, "Win32 app-window helper is incomplete: " + feature
     window_host = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
