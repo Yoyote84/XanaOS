@@ -56,8 +56,13 @@ public final class XanaOSInputAccessibilityService extends AccessibilityService 
         long duration = Math.max(50L,
                 Math.min(durationMs, GestureDescription.getMaxGestureDuration()));
         try {
-            GestureDescription gesture = new GestureDescription.Builder()
-                    .setDisplayId(displayId)
+            GestureDescription.Builder builder = new GestureDescription.Builder();
+            // The display-targeting method was added in API 30. Resolve it by name
+            // so this service class can still load on the API 26 minimum.
+            java.lang.reflect.Method setDisplay = GestureDescription.Builder.class
+                    .getMethod("setDisplayId", int.class);
+            setDisplay.invoke(builder, displayId);
+            GestureDescription gesture = builder
                     .addStroke(new GestureDescription.StrokeDescription(path, 0, duration))
                     .build();
             return service.dispatchGesture(gesture, new GestureResultCallback() {
