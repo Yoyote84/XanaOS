@@ -126,8 +126,8 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
             return false;
         }
         try {
-            virtual.setSurface(output);
             virtual.resize(width, height, densityDpi);
+            virtual.setSurface(output);
             return true;
         } catch (RuntimeException error) {
             android.util.Log.e(Kernel.TAG, "Redimensionnement de l'écran Android virtuel impossible.", error);
