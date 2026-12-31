@@ -26,7 +26,11 @@ Depuis le menu de commandes du bureau PocketNT, l'entrée **Applications Android
 
 ## Écran externe FlexWindow
 
-Le compagnon recommandé pour le FlexWindow est **Lib Launcher - Z Flip**. Sa fonction « Continue apps after closing » peut proposer d'ouvrir XanaOS sur le FlexWindow après fermeture du téléphone (suggestion pendant cinq minutes, puis règles par application). « Keep open app » est une autre fonction : elle conserve une application déjà ouverte sur l'écran externe après extinction/réveil de celui-ci. Le mode « Main screen mirroring » est Premium, expérimental et repose sur un comportement système non public. Voir [docs/FLIP6.md](docs/FLIP6.md) et [l'analyse technique](docs/LIB-LAUNCHER-TECHNICAL-REVIEW.md).
+Le compagnon recommandé pour le FlexWindow est **Lib Launcher - Z Flip**. Sa fonction « Continue apps after closing » peut proposer d'ouvrir XanaOS sur le FlexWindow après fermeture du téléphone (suggestion pendant cinq minutes, puis règles par application). « Keep open app » conserve une application déjà ouverte sur l'écran externe après extinction/réveil de celui-ci. Le mode « Main screen mirroring » est Premium, expérimental et repose sur un comportement système non public.
+
+XanaOS conserve des profils d'affichage distincts pour l'écran intérieur et le FlexWindow : résolution Windows, échelle/DPI, format, zoom, lissage, étirement, ajustement clavier et marges. Passer sur le FlexWindow ne remplace donc pas les réglages enregistrés pour l'écran intérieur ; au dépliage, le profil intérieur est réappliqué. Il s'agit d'une seule session PocketNT qui change de surface et de profil, pas de deux bureaux indépendants actifs simultanément. La résolution Windows peut s'adapter temporairement au FlexWindow, et certaines fenêtres peuvent se réajuster au changement de résolution.
+
+Voir [docs/DUAL-SCREEN.md](docs/DUAL-SCREEN.md), [docs/FLIP6.md](docs/FLIP6.md) et [l'analyse technique Lib Launcher](docs/LIB-LAUNCHER-TECHNICAL-REVIEW.md).
 
 ## Appareil cible
 
