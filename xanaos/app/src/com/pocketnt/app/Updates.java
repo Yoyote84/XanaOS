@@ -352,9 +352,9 @@ final class Updates {
         try {
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(APP_ID);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
-            }
+            // With REQUEST_INSTALL_PACKAGES declared and approved, Android's documented
+            // USER_ACTION_UNSPECIFIED default behaves as USER_ACTION_REQUIRED. Keep this
+            // path API-26 compatible without a direct API-31 method reference.
             sessionId = installer.createSession(params);
             PackageInstaller.Session session = installer.openSession(sessionId);
             try {
