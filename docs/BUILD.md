@@ -45,6 +45,7 @@ Enregistrer les valeurs suivantes dans Settings → Secrets and variables → Ac
 - XANAOS_SIGNING_KEY_PASSWORD : mot de passe du keystore et de la clé.
 
 Conserver une copie sécurisée du fichier xanaos-release.jks et du mot de passe. Sans cette clé, une version publiée précédemment ne pourra pas être mise à jour par-dessus la nouvelle APK. Une nouvelle clé ne remplace jamais l’ancienne.
+La CI n'expose ces secrets qu'aux builds de publication sur `main`. Les pull requests et les builds de branches utilisent une clé temporaire isolée et ne reçoivent jamais la clé de publication.
 
 ## Publication et APK de secours
 
