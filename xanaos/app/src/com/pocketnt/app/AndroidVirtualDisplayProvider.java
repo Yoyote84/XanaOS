@@ -86,8 +86,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
 
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 29
-                    && !activities.isActivityStartAllowedOnDisplay(context, displayId, launch)) {
+            if (android.os.Build.VERSION.SDK_INT >= 29 && !isLaunchAllowed(displayId, launch)) {
                 throw new SecurityException("Android n'autorise pas ce lancement sur l'écran virtuel.");
             }
             ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId);
@@ -100,6 +99,19 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
         } catch (RuntimeException error) {
             virtual.release();
             throw error;
+        }
+    }
+
+    /** API 29; resolve reflectively so the APK remains loadable on its API 26 minimum. */
+    private boolean isLaunchAllowed(int displayId, Intent launch) {
+        try {
+            Object result = ActivityManager.class
+                    .getMethod("isActivityStartAllowedOnDisplay", Context.class, int.class, Intent.class)
+                    .invoke(activities, context, displayId, launch);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException error) {
+            android.util.Log.w(Kernel.TAG, "Unable to verify secondary-display launch policy.", error);
+            return false;
         }
     }
 
