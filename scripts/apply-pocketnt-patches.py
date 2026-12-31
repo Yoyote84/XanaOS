@@ -247,6 +247,11 @@ def patch_java(source: Path) -> None:
 '''),
         ],
         "PanelActivity.java": [
+            ('''        if (panel != null) {
+            panel.setSmoothWhenZoomed(savedSmoothZoom());''',
+             '''        if (panel != null) {
+            panel.screenProfile(displayProfile());
+            panel.setSmoothWhenZoomed(savedSmoothZoom());'''),
             ('int pct = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_DISPLAY_SCALE, 0);',
              'int pct = displayValue(PREF_DISPLAY_SCALE, 0);'),
             ('return getSharedPreferences("app", MODE_PRIVATE).getBoolean("display_stretch", false);',
