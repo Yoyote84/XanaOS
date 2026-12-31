@@ -32,6 +32,10 @@ def main() -> None:
             raise SystemExit(f"Filtre Android absent : {required}")
     if "android.permission.VIBRATE" not in xml:
         raise SystemExit("Permission Android absente : VIBRATE")
+    if "android.permission.REQUEST_INSTALL_PACKAGES" not in xml:
+        raise SystemExit("Permission Android absente : REQUEST_INSTALL_PACKAGES")
+    if ".UpdateInstallReceiver" not in xml:
+        raise SystemExit("Relais PackageInstaller absent de l’APK.")
     for component in (".AndroidAppsActivity", ".GamepadDiagnosticsActivity"):
         if component not in xml:
             raise SystemExit(f"Activité XanaOS absente de l'APK : {component}")
