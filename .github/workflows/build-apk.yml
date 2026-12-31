@@ -77,12 +77,10 @@ jobs:
           fi
           echo "Building PocketNT $POCKETNT_TAG at $ACTUAL_COMMIT"
 
-      - name: Validate XanaOS source and apply launcher modifications
+      - name: Validate XanaOS project and build scripts
         run: |
           python3 -m py_compile scripts/*.py
           python3 scripts/test-project.py
-          python3 scripts/apply-pocketnt-patches.py "$RUNNER_TEMP/PocketNT"
-          python3 scripts/verify-patched-source.py "$RUNNER_TEMP/PocketNT"
 
       - name: Prepare signing key
         env:
