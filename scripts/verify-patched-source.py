@@ -85,6 +85,9 @@ def main() -> None:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
     if "XanaosScreenProfile.prefix(this)" not in panel_activity:
         raise SystemExit("Les préférences PocketNT ne sont pas séparées entre écran intérieur et couverture.")
+    for call in ("panel.setSmoothWhenZoomed(savedSmoothZoom())", "panel.setStretched(savedStretch())", "panel.setZoomable(savedZoom())"):
+        if call not in main_activity:
+            raise SystemExit("Le profil visuel de l'écran actif n'est pas rechargé après pliage/dépliage : " + call)
     for key in ("PREF_DISPLAY_SCALE", "PREF_SMOOTH_ZOOM", "PREF_ZOOM", '"display_stretch"', '"stay clear"'):
         if "profile + " + key not in main_activity:
             raise SystemExit(f"Le réglage {key} n'est pas enregistré par profil d'écran.")
