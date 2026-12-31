@@ -2,13 +2,19 @@ package com.pocketnt.app;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Path;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
@@ -216,6 +222,7 @@ final class AndroidWindowService {
     private void openRequest(Request request) {
         AndroidWindowFrameStore frames = null;
         try {
+            writeApplicationIcon(request);
             frames = new AndroidWindowFrameStore(new File(windowsDirectory, request.id + ".frame"));
             synchronized (this) {
                 if (byRequest.size() >= MAX_ANDROID_WINDOWS) {
@@ -410,6 +417,71 @@ final class AndroidWindowService {
             if (session.events != null) session.events.close();
         } catch (IOException ignored) { }
         session.frames.close();
+    }
+
+    /**
+     * Writes an ICO file containing the Android activity icon as a PNG payload.
+     * Windows LoadImageW supports PNG-compressed images inside ICO containers
+     * on the supported Windows 10/11 guest images.
+     */
+    private void writeApplicationIcon(Request request) {
+        File target = new File(windowsDirectory, request.id + ".ico");
+        Bitmap bitmap = null;
+        try {
+            Drawable drawable = context.getPackageManager().getActivityIcon(request.component);
+            final int size = 48;
+            bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            drawable.setBounds(0, 0, size, size);
+            drawable.draw(canvas);
+
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)) {
+                throw new IOException("Impossible d'encoder l'icône Android.");
+            }
+            byte[] image = png.toByteArray();
+            try (FileOutputStream file = new FileOutputStream(target, false);
+                 DataOutputStream out = new DataOutputStream(file)) {
+                writeLe16(out, 0); // reserved
+                writeLe16(out, 1); // icon resource
+                writeLe16(out, 1); // one image
+                out.writeByte(0);  // width 256 -> 0; this is 48px though, so explicit below
+                out.writeByte(0);  // height placeholder; overwritten in ICO below
+                out.writeByte(0);  // palette
+                out.writeByte(0);  // reserved
+                writeLe16(out, 1); // planes
+                writeLe16(out, 32); // bits per pixel
+                writeLe32(out, image.length);
+                writeLe32(out, 22); // ICO directory header size
+                out.write(image);
+                out.flush();
+                file.getFD().sync();
+            }
+            // ICO uses 0 to represent 256px; patch the 48x48 dimensions in place.
+            try (RandomAccessFile patch = new RandomAccessFile(target, "rw")) {
+                patch.seek(6);
+                patch.write(48);
+                patch.write(48);
+                patch.getFD().sync();
+            }
+        } catch (Exception error) {
+            target.delete();
+            Log.w(TAG, "Unable to export Android icon for " + request.packageName, error);
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+        }
+    }
+
+    private static void writeLe16(DataOutputStream out, int value) throws IOException {
+        out.writeByte(value & 0xFF);
+        out.writeByte((value >>> 8) & 0xFF);
+    }
+
+    private static void writeLe32(DataOutputStream out, int value) throws IOException {
+        out.writeByte(value & 0xFF);
+        out.writeByte((value >>> 8) & 0xFF);
+        out.writeByte((value >>> 16) & 0xFF);
+        out.writeByte((value >>> 24) & 0xFF);
     }
 
     private void writeFailure(String id, String detail) {
