@@ -29,6 +29,8 @@ def main() -> None:
     manifest = (src / "app/AndroidManifest.xml").read_text(encoding="utf-8")
     updates = (src / "app/src/com/pocketnt/app/Updates.java").read_text(encoding="utf-8")
     main_activity = (src / "app/src/com/pocketnt/app/MainActivity.java").read_text(encoding="utf-8")
+    panel_activity = (src / "app/src/com/pocketnt/app/PanelActivity.java").read_text(encoding="utf-8")
+    screen_profile = (src / "app/src/com/pocketnt/app/XanaosScreenProfile.java").read_text(encoding="utf-8")
     about = (src / "app/src/com/pocketnt/app/About.java").read_text(encoding="utf-8")
     strings = (src / "app/res/values/strings.xml").read_text(encoding="utf-8")
     xanaos_strings = (src / "app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
@@ -81,6 +83,15 @@ def main() -> None:
         raise SystemExit("Le catalogue Android ne récupère pas toutes les activités lançables.")
     if "QUERY_ALL_PACKAGES" in manifest:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
+    if "XanaosScreenProfile.prefix(this)" not in panel_activity:
+        raise SystemExit("Les préférences PocketNT ne sont pas séparées entre écran intérieur et couverture.")
+    for key in ("PREF_DISPLAY_SCALE", "PREF_SMOOTH_ZOOM", "PREF_ZOOM", '"display_stretch"', '"stay clear"'):
+        if "profile + " + key not in main_activity:
+            raise SystemExit(f"Le réglage {key} n'est pas enregistré par profil d'écran.")
+    if "WindowMetrics" not in screen_profile or "SM-F741B" not in screen_profile:
+        raise SystemExit("La détection publique du FlexWindow du Galaxy Z Flip6 est absente.")
+    if "COVER_MIN_SHORT_LONG_RATIO" not in screen_profile:
+        raise SystemExit("La détection du panneau de couverture n'a pas son seuil de ratio.")
 
     print("Vérification réussie : HOME, FlexWindow redimensionnable, identité, mises à jour et catalogue Android.")
 
