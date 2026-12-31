@@ -8,7 +8,9 @@ Ce dépôt est désormais consacré à ce seul projet :
 - interface autorisée en portrait et paysage pour le téléphone pliable ;
 - package Android indépendant : com.xanaos.launcher ;
 - identité visuelle et nom d’application propres à XanaOS ;
-- gestion des applications Android depuis le menu PocketNT : recherche, favoris, paramètres, désinstallation et raccourcis vers le bureau Windows ;\n- diagnostic en direct des manettes Bluetooth/USB et filtre PocketNT plus tolérant ;\n- moteur amont PocketNT épinglé sur la version stable v0.5.5 ;
+- gestion des applications Android depuis le menu PocketNT : recherche, favoris, paramètres, désinstallation et raccourcis vers le bureau Windows ;
+- diagnostic en direct des manettes Bluetooth/USB et filtre PocketNT plus tolérant ;
+- moteur amont PocketNT épinglé sur la version stable v0.5.5 ;
 - profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
 - reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
