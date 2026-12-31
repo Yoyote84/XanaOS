@@ -100,6 +100,7 @@ void closeFrame(App* app) {
     app->lastSequence = -1;
     app->lastWidth = 0;
     app->lastHeight = 0;
+    app->lastStatus = -1;
 }
 
 bool openFrame(App* app) {
@@ -262,9 +263,15 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         writeRequest(app, client.right - client.left, client.bottom - client.top);
         return 0;
     }
-    case WM_TIMER:
-        if (frameChanged(app)) InvalidateRect(hwnd, nullptr, FALSE);
+    case WM_TIMER: {
+        bool changed = frameChanged(app);
+        if (app->header && app->header->status != app->lastStatus) {
+            app->lastStatus = app->header->status;
+            changed = true;
+        }
+        if (changed) InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
+    }
     case WM_SIZE: {
         int width = LOWORD(lParam);
         int height = HIWORD(lParam);
