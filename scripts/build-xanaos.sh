@@ -28,5 +28,8 @@ fi
 
 mkdir -p "$ROOT/dist"
 cp "$APK" "$ROOT/dist/XanaOS-$VERSION.apk"
-sha256sum "$ROOT/dist/XanaOS-$VERSION.apk" | tee "$ROOT/dist/SHA256SUMS.txt"
+(
+  cd "$ROOT/dist"
+  sha256sum "XanaOS-$VERSION.apk" > SHA256SUMS.txt
+)
 echo "APK XanaOS prête : $ROOT/dist/XanaOS-$VERSION.apk"
