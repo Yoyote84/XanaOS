@@ -174,6 +174,10 @@ def main() -> None:
                     "setDisplay.invoke(builder, displayId)", "dispatchGesture("):
         if feature not in accessibility_service:
             raise SystemExit("Le routage tactile Android est incomplet : " + feature)
+    if "catch (ReflectiveOperationException | RuntimeException error)" not in accessibility_service:
+        raise SystemExit("Les erreurs de réflexion du routage tactile doivent être interceptées.")
+    if "output.isValid()" not in android_window_provider or "output.isValid;" in android_window_provider:
+        raise SystemExit("La validité de Surface doit utiliser la méthode publique isValid().")
     for feature in ('android:canPerformGestures="true"', 'android:canRetrieveWindowContent="false"'):
         if feature not in accessibility_xml:
             raise SystemExit("La configuration du service tactile est incorrecte : " + feature)
