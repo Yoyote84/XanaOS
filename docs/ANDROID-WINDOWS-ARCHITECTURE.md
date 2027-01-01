@@ -6,8 +6,10 @@ La première tranche d'intégration est maintenant dans la branche XanaOS :
 
 - un helper Windows ARM64 normal crée une fenêtre Win32 de premier niveau par application Android ;
 - PocketNT gère cette fenêtre avec son gestionnaire Win32 habituel : cadre, barre de titre, déplacement, redimensionnement, ordre Z, barre des tâches et Alt+Tab ;
-- XanaOS crée un écran virtuel Android par application et lance l'activité explicitement sur cet écran lorsque Android l'autorise ;
-- les images de l'écran virtuel sont capturées par `ImageReader`, converties en BGRA et partagées avec le helper Win32 par un fichier mappé ;
+- XanaOS tente de créer un écran virtuel Android par application et lance l'activité explicitement sur cet écran lorsque Android l'autorise ;
+- en mode Automatique, le moteur vérifie qu'un contenu visible est réellement rendu ; en cas de refus ou d'écran vide/protégé, il ouvre l'application sur l'écran principal et ferme le HWND provisoire ;
+- le résultat est mémorisé par version de paquet, avec trois choix utilisateur par application : Automatique, Toujours essayer en fenêtre, Toujours en plein écran ;
+- les images des fenêtres valides sont capturées par `ImageReader`, converties en BGRA et partagées avec le helper Win32 par un fichier mappé ;
 - les clics, glissements, appuis longs et défilements peuvent être transmis via un service d'accessibilité que l'utilisateur doit activer volontairement.
 
 Ce n'est plus une simple activité Android placée au-dessus du bureau. La fenêtre visible est une **vraie fenêtre Win32 PocketNT**, dont le contenu est alimenté par l'application Android. Cependant, cette première version reste un prototype de compatibilité : la disponibilité des écrans secondaires varie selon les versions d'Android et les constructeurs. Le fonctionnement sur le SM-F741B réel n'a pas encore été validé.
@@ -65,7 +67,7 @@ Windows ARM64 / XanaOSAndroid.exe
                     vraie fenêtre Win32 PocketNT
 ```
 
-Le helper crée les fichiers `.req`, `.events` et `.frame` dans le disque C: virtuel. Le processus Android XanaOS les surveille, crée l'écran virtuel, lance l'activité, copie les images et relaie les gestes. Le fichier d'image garde une taille fixe (1920×1600 maximum) et utilise un numéro de séquence pour éviter d'afficher une trame pendant son écriture.
+Le helper crée les fichiers `.req`, `.events` et `.frame` dans le disque C: virtuel. Le processus Android XanaOS les surveille, lit le choix de mode, crée l'écran virtuel si nécessaire et attend un contenu visible. Une absence de contenu après huit secondes déclenche le repli plein écran en mode Automatique. Le fichier d'image garde une taille fixe (1920×1600 maximum) et utilise un numéro de séquence pour éviter d'afficher une trame pendant son écriture.
 
 ## Fichiers ajoutés
 
@@ -90,7 +92,7 @@ Le helper crée les fichiers `.req`, `.events` et `.frame` dans le disque C: vir
 
 XanaOS utilise les API publiques `DisplayManager.createVirtualDisplay()` et `ActivityOptions.setLaunchDisplayId()`. Il crée l'écran avec `VIRTUAL_DISPLAY_FLAG_PUBLIC | VIRTUAL_DISPLAY_FLAG_PRESENTATION | VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY`, puis vérifie `ActivityManager.isActivityStartAllowedOnDisplay()` avant de tenter le lancement. `PUBLIC` rend l'écran accessible aux applications tierces ; `OWN_CONTENT_ONLY` désactive le miroir automatique du contenu de l'écran physique. Dans l'implémentation AOSP actuelle, la vérification des droits de capture vidéo est conditionnée au maintien du flag `AUTO_MIRROR`, retiré ici par `OWN_CONTENT_ONLY`. XanaOS ne demande donc pas de permission de capture d'écran et ne capture pas le bureau Android complet. Références : [DisplayManager](https://developer.android.com/reference/android/hardware/display/DisplayManager), [ActivityManager.isActivityStartAllowedOnDisplay](https://developer.android.com/reference/android/app/ActivityManager#isActivityStartAllowedOnDisplay(android.content.Context,int,android.content.Intent)) et [DisplayManagerService AOSP](https://android.googlesource.com/platform/frameworks/base/+/master/services/core/java/com/android/server/display/DisplayManagerService.java).
 
-Cela ne garantit pas que tous les firmwares autoriseront le démarrage de toute application sur ce type d'écran. Android/One UI peut refuser le lancement d'une application tierce, ou une application peut refuser les écrans secondaires, le redimensionnement ou la capture d'écran (par exemple `FLAG_SECURE`, contenus DRM ou certaines applications bancaires). Le helper Windows affiche alors un message explicite.
+Cela ne garantit pas que tous les firmwares autoriseront le démarrage de toute application sur ce type d'écran. En mode Automatique, un refus de lancement ou l'absence de contenu visible déclenche une ouverture Android normale en plein écran. En mode forcé fenêtre, le helper Windows conserve un message explicite. Les résultats Auto sont mémorisés avec la version de l'application et retestés après une mise à jour.
 
 Dextop est une référence d'architecture pour les variantes utilisant un runtime shell privilégié. Cette version ne copie pas son code GPL-3.0 et n'emploie pas de service privilégié externe. Un tel mode ne sera envisagé que s'il est nécessaire après les essais sur le Galaxy Z Flip6 ; il devra être explicite, révocable et documenté avec ses obligations de licence.
 
@@ -114,11 +116,11 @@ La première version fait une copie CPU RGBA→BGRA dans un fichier mappé. C'es
 ## Utilisation dans XanaOS
 
 1. Ouvrir PocketNT → Applications Android.
-2. Appuyer sur une application : XanaOS demande à PocketNT de créer un helper Win32 pour cette application.
-3. Si Android accepte l'écran virtuel et le lancement, la fenêtre apparaît dans le bureau Windows.
-4. Redimensionner ou déplacer la fenêtre avec les interactions normales de PocketNT.
-5. Pour le tactile, cliquer sur **Activer le contrôle tactile** dans le catalogue et activer le service XanaOS dans les paramètres Accessibilité.
-6. Fermer la fenêtre par sa commande Windows habituelle.
+2. Appuyer sur une application : XanaOS applique son mode d'ouverture (Automatique par défaut).
+3. Si l'application rend du contenu sur l'écran virtuel, la fenêtre Win32 apparaît dans PocketNT ; sinon, le mode Automatique ouvre l'application en plein écran sur le téléphone.
+4. Modifier le mode d'une application par appui long → **Mode d'ouverture**.
+5. Pour le tactile d'une fenêtre, activer le service XanaOS dans les paramètres Accessibilité.
+6. Fermer une fenêtre intégrée par sa commande Windows habituelle.
 
 Un appui long dans le catalogue conserve les actions de gestion : paramètres Android, désinstallation confirmée par Android, favori et raccourci de bureau. Les raccourcis nouvellement créés exécutent le même helper Windows.
 
