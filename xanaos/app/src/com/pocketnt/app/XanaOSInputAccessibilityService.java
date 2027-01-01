@@ -74,7 +74,7 @@ public final class XanaOSInputAccessibilityService extends AccessibilityService 
                     Log.w(Kernel.TAG, "Touch gesture cancelled on display " + displayId);
                 }
             }, service.main);
-        } catch (RuntimeException error) {
+        } catch (ReflectiveOperationException | RuntimeException error) {
             Log.w(Kernel.TAG, "Unable to dispatch touch to display " + displayId, error);
             return false;
         }
