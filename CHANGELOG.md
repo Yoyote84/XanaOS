@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+- Corrige le lancement des applications Android sur écran virtuel : contexte de l'activité XanaOS visible et appel sur le thread principal Android.
+- Ajoute des contrôles de régression empêchant un retour au lancement depuis le contexte global de l'application.
 - Ajoute des fenêtres Android hébergées dans de véritables fenêtres Win32 PocketNT via un helper ARM64, un écran virtuel Android et un flux d'images partagé.
 - Ajoute le transfert tactile facultatif vers l'écran virtuel via un service d'accessibilité sans lecture du contenu des fenêtres.
 - Corrige la compilation du routage tactile réflexif et l'utilisation de Surface.isValid().
