@@ -69,7 +69,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
 
     @Override public String unavailableReason() {
         if (displays == null) return "DisplayManager n'est pas disponible.";
-        if (displays == null || activities == null) return "DisplayManager ou ActivityManager n'est pas disponible.";
+        if (activities == null) return "ActivityManager n'est pas disponible.";
         return "Ce firmware n'annonce pas FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS. "
                 + "Android peut ignorer le choix de l'écran virtuel ou réserver le lancement aux applications privilégiées.";
     }
@@ -120,6 +120,21 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
             virtual.release();
             throw error;
         }
+    }
+
+    /** Launch the app normally on the phone display when window mode is unavailable. */
+    @Override
+    public void launchFullscreen(ComponentName component) throws Exception {
+        if (component == null) throw new IllegalArgumentException("Composant Android absent.");
+        Activity activity = launchActivity.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            throw new IllegalStateException("Le bureau XanaOS n'est plus actif pour ouvrir l'application en plein écran.");
+        }
+        Intent launch = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        startActivityOnMainThread(activity, launch, null);
     }
 
     /**
