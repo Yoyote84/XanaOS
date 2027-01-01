@@ -1,0 +1,11 @@
+/PocketNT/
+/work/
+/dist/
+/build/
+/build-apk/
+*.jks
+*.keystore
+*.apk
+*.aab
+__pycache__/
+*.pyc

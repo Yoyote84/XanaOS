@@ -1,0 +1,19 @@
+{
+  "xanaos_version": "0.2.3",
+  "upstream": {
+    "repository": "everettjf/PocketNT",
+    "tag": "v0.5.5",
+    "commit": "c104e49b8be613028c0214b36e50373b571dcffe"
+  },
+  "android": {
+    "compile_sdk": 36,
+    "target_sdk": 36,
+    "min_sdk": 26,
+    "channel": "stable"
+  },
+  "device": {
+    "name": "Samsung Galaxy Z Flip6",
+    "model": "SM-F741B",
+    "abi": "arm64-v8a"
+  }
+}

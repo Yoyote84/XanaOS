@@ -1,0 +1,78 @@
+name: Check PocketNT and Android SDK updates
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/check-upstreams.py"
+      - "upstream/versions.json"
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: xanaos-upstream-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout XanaOS
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check latest stable upstream versions
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-upstreams.py
+
+      - name: Validate updated project metadata
+        run: python3 scripts/test-project.py
+
+      - name: Open an update pull request when pins changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          commit-message: "chore: update PocketNT and Android SDK pins"
+          title: "Automated upstream update: PocketNT / Android"
+          body: |
+            This pull request was prepared by the daily XanaOS upstream monitor.
+
+            - Updates the pinned stable PocketNT source release.
+            - Tracks the newest stable Android SDK platform.
+            - Increments the XanaOS patch version.
+            - Keeps targetSdk unchanged until the Android behavior changes have been reviewed.
+
+            The APK build workflow validates the modified source before this update is merged.
+          branch: automation/upstream-sync
+          delete-branch: true
+          add-paths: |
+            upstream/versions.json
+            CHANGELOG.md
+      
+      - name: Build the update branch before review
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh workflow run build-apk.yml --ref automation/upstream-sync
+          run_id=""
+          for attempt in {1..15}; do
+            run_id="$(gh run list --workflow build-apk.yml --branch automation/upstream-sync --event workflow_dispatch --limit 5 --json databaseId --jq '.[0].databaseId // empty')"
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "Impossible de trouver le build déclenché pour automation/upstream-sync." >&2
+            exit 1
+          fi
+          gh run watch "$run_id" --exit-status
