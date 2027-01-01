@@ -286,8 +286,14 @@ final class AndroidWindowService {
             return;
         }
 
+        if (!host.isAvailable()) {
+            // This is a device-wide capability limitation, not an app-specific incompatibility.
+            // Do not poison the per-package cache; retry automatically after a firmware change.
+            launchFullscreenFallback(request, frames, null, host.unavailableReason(), false);
+            return;
+        }
+
         try {
-            if (!host.isAvailable()) throw new UnsupportedOperationException(host.unavailableReason());
             writeApplicationIcon(request);
             WindowSession session = new WindowSession(request, frames);
             File events = new File(windowsDirectory, request.id + ".events");
@@ -327,9 +333,9 @@ final class AndroidWindowService {
                 session.renderTimeout = null;
             }
         }
-        if (session.request.openMode == OPEN_MODE_AUTO) {
-            rememberWindowCompatibility(session.request.packageName, true);
-        }
+        // A successful frame proves compatibility even when the user explicitly forced
+        // window mode; clear any earlier automatic-mode failure for this package/version.
+        rememberWindowCompatibility(session.request.packageName, true);
         Log.i(TAG, "Android window rendered usable content for " + session.request.packageName);
     }
 
