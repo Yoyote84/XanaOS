@@ -178,6 +178,25 @@ def main() -> None:
         raise SystemExit("Le lancement Android ne doit pas utiliser le contexte global de l'application.")
     if "current.setLaunchActivity(context);" not in android_window_service:
         raise SystemExit("L'activité active de XanaOS n'est pas transmise au service de fenêtres.")
+    for feature in ("OPEN_MODE_AUTO", "OPEN_MODE_WINDOW", "OPEN_MODE_FULLSCREEN",
+                    "launchFullscreenFallback", "previouslyIncompatible", "WINDOW_RENDER_TIMEOUT_MS",
+                    "rememberWindowCompatibility", "confirmUsableWindow"):
+        if feature not in android_window_service:
+            raise SystemExit("Le mode hybride Android fenêtre/plein écran est incomplet : " + feature)
+    if "launchFullscreen(ComponentName component)" not in android_window_provider or \
+       "FLAG_ACTIVITY_RESET_TASK_IF_NEEDED" not in android_window_provider:
+        raise SystemExit("Le lancement Android de repli sur l'écran principal est absent.")
+    if "hasVisibleContent()" not in android_window_surface:
+        raise SystemExit("La détection du contenu visible des écrans virtuels est absente.")
+    if "window.hasUsableFrame" not in android_window_host:
+        raise SystemExit("Le gestionnaire de fenêtres ne remonte pas les trames réellement exploitables.")
+    for feature in ("showOpenMode(app)", "AndroidWindowService.openModePreferenceKey(app.packageName)"):
+        if feature not in android_apps:
+            raise SystemExit("Le choix du mode d'ouverture par application est absent : " + feature)
+    for feature in ("xanaos_android_apps_mode_auto", "xanaos_android_apps_mode_window",
+                    "xanaos_android_apps_mode_fullscreen", "xanaos_android_apps_open_mode"):
+        if feature not in xanaos_strings:
+            raise SystemExit("Un libellé du mode hybride est absent : " + feature)
     for feature in ("AndroidWindowFrameStore", "AndroidWindowHost", "AndroidWindowSurface",
                     "new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch",
                     'case "R"', 'case "C"'):
@@ -253,7 +272,9 @@ def main() -> None:
                     "WM_LBUTTONDOWN", "WM_SIZE", "ProgramData\\\\XanaOS\\\\windows"):
         if feature not in helper_text:
             raise SystemExit("Le helper Win32 ne possède pas son pont fenêtre/image/entrée : " + feature)
-    print("Vérification réussie : catalogue, fenêtres Win32 Android, écran virtuel, relais d'images et tactile facultatif.")
+    if "status == 5" not in helper_text:
+        raise SystemExit("Le helper Win32 ne ferme pas la fenêtre provisoire après le repli plein écran.")
+    print("Vérification réussie : catalogue Android hybride, repli plein écran, fenêtres Win32, écran virtuel et tactile facultatif.")
 
 
 if __name__ == "__main__":
