@@ -18,6 +18,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
@@ -65,11 +67,15 @@ public final class AndroidAppsActivity extends Activity {
     private Set<String> favorites = new HashSet<>();
     private boolean favoritesOnly;
     private boolean packageReceiverRegistered;
+    private static final long PACKAGE_REFRESH_DELAY_MS = 350L;
+    private final Handler packageRefreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshPackageCatalogue = this::loadApps;
     private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            // Refresh the launcher catalogue as soon as Android installs, replaces,
-            // enables, disables, or removes an application while this screen is open.
-            loadApps();
+            // PackageManager can briefly return a stale launcher list while the package
+            // broadcast is being delivered. Debounce and query after installation settles.
+            packageRefreshHandler.removeCallbacks(refreshPackageCatalogue);
+            packageRefreshHandler.postDelayed(refreshPackageCatalogue, PACKAGE_REFRESH_DELAY_MS);
         }
     };
 
@@ -264,6 +270,7 @@ public final class AndroidAppsActivity extends Activity {
 
     @Override
     protected void onPause() {
+        packageRefreshHandler.removeCallbacks(refreshPackageCatalogue);
         unregisterPackageChanges();
         super.onPause();
     }
