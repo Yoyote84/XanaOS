@@ -1,6 +1,10 @@
 package com.pocketnt.app;
 
+import android.app.Activity;
 import android.app.ActivityManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.app.ActivityOptions;
 import android.content.ComponentName;
 import android.content.Context;
@@ -12,8 +16,12 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Creates one public app-owned Android display for every embedded Windows window.
@@ -33,12 +41,19 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
     private final DisplayManager displays;
     private final ActivityManager activities;
     private final Map<Integer, VirtualDisplay> owned = new HashMap<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile WeakReference<Activity> launchActivity = new WeakReference<>(null);
     private final Map<Integer, ComponentName> components = new HashMap<>();
 
     AndroidVirtualDisplayProvider(Context context) {
         this.context = context.getApplicationContext();
         displays = this.context.getSystemService(DisplayManager.class);
         activities = this.context.getSystemService(ActivityManager.class);
+    }
+
+    /** Supplies the visible XanaOS Activity that represents the user's launch action. */
+    void setLaunchActivity(Activity activity) {
+        launchActivity = new WeakReference<>(activity);
     }
 
     @Override public String name() {
@@ -80,34 +95,80 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
         }
 
         int displayId = virtual.getDisplay().getDisplayId();
+        Activity activity = launchActivity.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            virtual.release();
+            throw new IllegalStateException("Le bureau XanaOS n'est plus actif pour lancer cette application.");
+        }
         Intent launch = new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(component)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
 
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 29 && !isLaunchAllowed(displayId, launch)) {
+            if (android.os.Build.VERSION.SDK_INT >= 29 && !isLaunchAllowed(activity, displayId, launch)) {
                 throw new SecurityException("Android n'autorise pas ce lancement sur l'écran virtuel.");
             }
             ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId);
-            context.startActivity(launch, options.toBundle());
+            startActivityOnMainThread(activity, launch, options.toBundle());
             synchronized (this) {
                 owned.put(displayId, virtual);
                 components.put(displayId, component);
             }
             return displayId;
-        } catch (RuntimeException error) {
+        } catch (Exception error) {
             virtual.release();
             throw error;
         }
     }
 
+    /**
+     * Android multi-display launches are performed from the visible Activity, not an
+     * application Context on the filesystem worker. This preserves the user's foreground
+     * launch relationship and keeps Activity.startActivity on the main thread.
+     */
+    private void startActivityOnMainThread(Activity activity, Intent intent, Bundle options)
+            throws Exception {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                throw new IllegalStateException("Le bureau XanaOS a été fermé avant le lancement.");
+            }
+            activity.startActivity(intent, options);
+            return;
+        }
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicReference<RuntimeException> failure = new AtomicReference<>();
+        if (!main.post(() -> {
+            try {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    throw new IllegalStateException("Le bureau XanaOS a été fermé avant le lancement.");
+                }
+                activity.startActivity(intent, options);
+            } catch (RuntimeException error) {
+                failure.set(error);
+            } finally {
+                completed.countDown();
+            }
+        })) {
+            throw new IllegalStateException("Impossible de transmettre le lancement au thread Android principal.");
+        }
+        try {
+            if (!completed.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Le lancement Android n'a pas répondu à temps.");
+            }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw error;
+        }
+        if (failure.get() != null) throw failure.get();
+    }
+
     /** API 29; resolve reflectively so the APK remains loadable on its API 26 minimum. */
-    private boolean isLaunchAllowed(int displayId, Intent launch) {
+    private boolean isLaunchAllowed(Activity activity, int displayId, Intent launch) {
         try {
             Object result = ActivityManager.class
                     .getMethod("isActivityStartAllowedOnDisplay", Context.class, int.class, Intent.class)
-                    .invoke(activities, context, displayId, launch);
+                    .invoke(activities, activity, displayId, launch);
             return Boolean.TRUE.equals(result);
         } catch (ReflectiveOperationException error) {
             android.util.Log.w(Kernel.TAG, "Unable to verify secondary-display launch policy.", error);
