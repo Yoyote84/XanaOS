@@ -1,9 +1,9 @@
 {
-  "xanaos_version": "0.2.3",
+  "xanaos_version": "0.3.0",
   "upstream": {
     "repository": "everettjf/PocketNT",
-    "tag": "v0.5.5",
-    "commit": "c104e49b8be613028c0214b36e50373b571dcffe"
+    "tag": "v0.6.2",
+    "commit": "bca8a4948c8decd27fad4ef3e7fe2a94b69e658d"
   },
   "android": {
     "compile_sdk": 36,
