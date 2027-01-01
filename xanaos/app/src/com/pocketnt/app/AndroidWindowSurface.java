@@ -56,6 +56,27 @@ final class AndroidWindowSurface implements AutoCloseable {
         int byteCount() {
             return rgba.length;
         }
+
+        /** Detect a real rendered app surface rather than an empty/protected black display. */
+        boolean hasVisibleContent() {
+            ByteBuffer source = pixels();
+            int stepX = Math.max(1, width / 80);
+            int stepY = Math.max(1, height / 45);
+            int visible = 0;
+            for (int y = stepY / 2; y < height; y += stepY) {
+                int row = y * rowStride;
+                for (int x = stepX / 2; x < width; x += stepX) {
+                    int offset = row + x * pixelStride;
+                    if (offset >= 0 && offset + 2 < source.limit()) {
+                        int red = source.get(offset) & 0xFF;
+                        int green = source.get(offset + 1) & 0xFF;
+                        int blue = source.get(offset + 2) & 0xFF;
+                        if (red + green + blue >= 42 && ++visible >= 4) return true;
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     private final HandlerThread thread;
