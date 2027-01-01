@@ -119,6 +119,18 @@ def main() -> None:
         raise SystemExit("Le menu PocketNT ne donne pas accès au catalogue Android.")
     if "queryIntentActivities(launcher, 0)" not in android_apps or "Intent.CATEGORY_LAUNCHER" not in android_apps:
         raise SystemExit("Le catalogue Android ne récupère pas toutes les activités lançables.")
+    for feature in ("packageRefreshHandler.postDelayed(refreshPackageCatalogue, PACKAGE_REFRESH_DELAY_MS)",
+                    "packageRefreshHandler.removeCallbacks(refreshPackageCatalogue)"):
+        if feature not in android_apps:
+            raise SystemExit("Le catalogue doit actualiser les installations après le traitement du paquet : " + feature)
+    for feature in ("pendingWindowsCommand", "dispatchPendingWindow(host)",
+                    "host.startWindowsProgram(command)", "MAX_PENDING_LAUNCH_ATTEMPTS"):
+        if feature not in app_bridge:
+            raise SystemExit("L'ouverture d'une application Android doit attendre le retour au bureau actif : " + feature)
+    launch_start = app_bridge.index("static void launchEmbedded")
+    launch_end = app_bridge.index("private static void dispatchPendingWindow", launch_start)
+    if "host.startWindowsProgram(command)" in app_bridge[launch_start:launch_end]:
+        raise SystemExit("La commande de fenêtre ne doit pas être envoyée pendant que MainActivity est en pause.")
     if "QUERY_ALL_PACKAGES" in manifest:
         raise SystemExit("Le manifeste demande un accès trop large aux applications installées.")
     if "XanaosScreenProfile.prefix(this)" not in panel_activity:
