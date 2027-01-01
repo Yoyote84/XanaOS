@@ -359,7 +359,7 @@ final class AndroidWindowService {
                                           WindowSession session, String reason, boolean rememberFailure) {
         if (session != null) {
             synchronized (session) {
-                if (session.fallbackStarted) return;
+                if (session.fallbackStarted || session.windowConfirmed) return;
                 session.fallbackStarted = true;
                 if (session.renderTimeout != null) {
                     worker.removeCallbacks(session.renderTimeout);
