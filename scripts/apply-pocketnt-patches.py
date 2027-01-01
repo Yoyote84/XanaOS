@@ -44,7 +44,7 @@ def patch_build_asset_loop(build_text: str) -> str:
         remainder = body[len(prefix):-len(suffix)]
         has_helper = remainder.startswith("xanaosandroid.exe ")
         if has_helper:
-            remainder = remainder[len("xanaosandroid.exe "): ]
+            remainder = remainder[len("xanaosandroid.exe "):]
         if not remainder.startswith("pnt{") or not remainder.endswith("}"):
             continue
         dll_names = remainder[len("pnt{"):-1]
