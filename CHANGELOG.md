@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+- Actualise automatiquement le catalogue Android lors de l'installation, du remplacement, de l'activation ou de la suppression d'une application.
+- Toute application Android lançable découverte dans le catalogue utilise le chemin d'ouverture en fenêtre Win32 PocketNT.
 - Corrige le lancement des applications Android sur écran virtuel : contexte de l'activité XanaOS visible et appel sur le thread principal Android.
 - Ajoute des contrôles de régression empêchant un retour au lancement depuis le contexte global de l'application.
 - Ajoute des fenêtres Android hébergées dans de véritables fenêtres Win32 PocketNT via un helper ARM64, un écran virtuel Android et un flux d'images partagé.
