@@ -112,7 +112,8 @@ def main() -> None:
     for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\"",
                     "OPEN_MODE_AUTO", "OPEN_MODE_WINDOW", "OPEN_MODE_FULLSCREEN",
                     "launchFullscreenFallback", "previouslyIncompatible", "WINDOW_RENDER_TIMEOUT_MS",
-                    "rememberWindowCompatibility", "confirmUsableWindow"):
+                    "rememberWindowCompatibility", "confirmUsableWindow",
+                    "session.fallbackStarted || session.windowConfirmed"):
         assert feature in window_service, "Android hybrid window/fullscreen service is incomplete: " + feature
     provider_source = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java").read_text(encoding="utf-8")
     for feature in ("launchFullscreen(ComponentName component)", "setComponent(component)",
