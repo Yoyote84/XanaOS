@@ -1,5 +1,13 @@
 # Historique XanaOS
 
+## 0.3.0 — 2027-01-01
+
+- Prépare la mise à jour du moteur Windows vers PocketNT v0.6.2 (commit `bca8a4948c8decd27fad4ef3e7fe2a94b69e658d`).
+- Adapte l'injection du helper Win32 XanaOS dans les assets sans supprimer la nouvelle famille de DLL vidéo de PocketNT.
+- Renforce les contrôles de régression : `pntvideo.dll`, `pntvideo64.dll`, `pntvideo32.dll` et `pntvideo.so` doivent rester empaquetés.
+- Vérifie que `Kernel.updatePrograms()` continue d'actualiser les DLL vidéo dans les rootfs Windows déjà installés.
+- Conserve Android compile SDK 36, target SDK 36 et min SDK 26 ; aucune hausse du niveau Android cible n'est introduite.
+
 ## 0.2.3
 
 - Ajoute trois modes d'ouverture par application : Automatique, Toujours essayer en fenêtre et Toujours en plein écran.
