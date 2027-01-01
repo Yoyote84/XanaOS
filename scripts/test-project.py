@@ -62,6 +62,11 @@ def main() -> None:
         assert twice == once, "PocketNT patcher must not duplicate methods or fields on a second pass."
     assert (ROOT / "scripts/apply-pocketnt-patches.py").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").is_file()
+    android_apps_activity = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
+    for feature in ("Intent.ACTION_PACKAGE_ADDED", "Intent.ACTION_PACKAGE_REMOVED", "Intent.ACTION_PACKAGE_REPLACED",
+                    "Intent.ACTION_PACKAGE_CHANGED", "registerPackageChanges()", "unregisterPackageChanges()",
+                    "loadApps();", "AndroidAppBridge.launchEmbedded"):
+        assert feature in android_apps_activity, "Android catalogue must refresh on package changes and open apps in windows: " + feature
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").is_file()
