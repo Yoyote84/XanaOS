@@ -234,6 +234,21 @@ def main() -> None:
         raise SystemExit("Le service de gestes tactiles n'est pas déclaré.")
     if 'xanaosandroid.exe' not in kernel or 'xanaosandroid.exe' not in native_build:
         raise SystemExit("Le helper Win32 n'est pas copié dans Windows/System32 et les assets APK.")
+    video_assets = re.search(
+        r"(?m)^for f in pntshell\\.exe xanaosandroid\\.exe pnt\\{([^}]+)\\}\\{,64,32\\}\\.dll; do$",
+        native_build,
+    )
+    if not video_assets or "video" not in video_assets.group(1).split(","):
+        raise SystemExit("Les trois variantes des DLL vidéo PocketNT ne sont pas incluses dans les assets APK.")
+    for entry in (
+        '{"pntvideo.dll", "System32/pntvideo.dll"}',
+        '{"pntvideo64.dll", "System32/pntvideo64.dll"}',
+        '{"pntvideo32.dll", "SysWOW64/pntvideo.dll"}',
+    ):
+        if entry not in kernel:
+            raise SystemExit("Kernel.updatePrograms() ne préserve pas la DLL vidéo dans les rootfs existants : " + entry)
+    if 'cp "$ROOT/build/android/pntvideo" "$OUT/apk/lib/arm64-v8a/libpntvideo.so"' not in native_build:
+        raise SystemExit("La bibliothèque native de décodage vidéo pntvideo.so n'est pas empaquetée.")
     for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage",
                     "getRowStride", "getPixelStride", "image.close()"):
         if feature not in android_window_surface:
