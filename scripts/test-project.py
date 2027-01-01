@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     config = json.loads((ROOT / "upstream/versions.json").read_text(encoding="utf-8"))
-    assert config["xanaos_version"] == "0.2.1"
+    assert config["xanaos_version"] == "0.2.2"
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
@@ -65,9 +65,19 @@ def main() -> None:
     android_apps_activity = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppsActivity.java").read_text(encoding="utf-8")
     for feature in ("Intent.ACTION_PACKAGE_ADDED", "Intent.ACTION_PACKAGE_REMOVED", "Intent.ACTION_PACKAGE_REPLACED",
                     "Intent.ACTION_PACKAGE_CHANGED", "registerPackageChanges()", "unregisterPackageChanges()",
+                    "packageRefreshHandler.postDelayed(refreshPackageCatalogue, PACKAGE_REFRESH_DELAY_MS)",
+                    "packageRefreshHandler.removeCallbacks(refreshPackageCatalogue)",
                     "loadApps();", "AndroidAppBridge.launchEmbedded"):
         assert feature in android_apps_activity, "Android catalogue must refresh on package changes and open apps in windows: " + feature
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").is_file()
+    app_bridge = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidAppBridge.java").read_text(encoding="utf-8")
+    for feature in ("pendingWindowsCommand", "dispatchPendingWindow(host)",
+                    "host.startWindowsProgram(command)", "MAX_PENDING_LAUNCH_ATTEMPTS"):
+        assert feature in app_bridge, "Android window launch must wait for the foreground desktop: " + feature
+    launch_start = app_bridge.index("static void launchEmbedded")
+    launch_end = app_bridge.index("private static void dispatchPendingWindow", launch_start)
+    assert "host.startWindowsProgram(command)" not in app_bridge[launch_start:launch_end], \
+        "Do not send Win32 launch commands while the desktop Activity is paused."
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").is_file()
     assert (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").is_file()
     for path in (
