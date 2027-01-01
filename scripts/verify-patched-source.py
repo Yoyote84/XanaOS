@@ -209,9 +209,12 @@ def main() -> None:
             raise SystemExit("Le transport de trames Android est incomplet : " + feature)
     for feature in ("setOnItemLongClickListener", "new Intent(this, AppsActivity.class)",
                     "ACTION_APPLICATION_DETAILS_SETTINGS", "Intent.ACTION_DELETE",
-                    "AndroidAppBridge.launchEmbedded", "AndroidAppBridge.createDesktopShortcut"):
+                    "AndroidAppBridge.launchEmbedded", "AndroidAppBridge.createDesktopShortcut",
+                    "Intent.ACTION_PACKAGE_ADDED", "Intent.ACTION_PACKAGE_REMOVED",
+                    "Intent.ACTION_PACKAGE_REPLACED", "Intent.ACTION_PACKAGE_CHANGED",
+                    "registerPackageChanges()", "unregisterPackageChanges()"):
         if feature not in android_apps:
-            raise SystemExit("La gestion Android est incomplète : " + feature)
+            raise SystemExit("Le catalogue doit détecter les nouvelles applications Android et les lancer en fenêtre : " + feature)
     for feature in ("xanaos_android_apps_windows", "xanaos_android_apps_add_favorite",
                     "xanaos_android_apps_remove_favorite"):
         if feature not in xanaos_strings:
