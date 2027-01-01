@@ -94,6 +94,8 @@ def main() -> None:
     assert window_service.index('new RandomAccessFile(events, "r")') < window_service.index("host.open("), "Open the close-event mailbox before launching Android."
     for feature in ('getMethod("setDisplayId", int.class)', "setDisplay.invoke(builder, displayId)", "dispatchGesture("):
         assert feature in accessibility, "Touch routing service is incomplete: " + feature
+    assert "catch (ReflectiveOperationException | RuntimeException error)" in accessibility, "Reflective API errors must be handled on the touch bridge."
+    assert "output.isValid()" in window_provider and "output.isValid;" not in window_provider, "Surface validity must use the Android method API."
     assert 'android:canPerformGestures="true"' in accessibility_xml
     assert 'android:canRetrieveWindowContent="false"' in accessibility_xml
     for feature in ("CreateWindowExW", "CreateFileMappingW", "StretchDIBits", "WM_LBUTTONDOWN", "WM_SIZE"):
