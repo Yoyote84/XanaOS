@@ -13,16 +13,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     config = json.loads((ROOT / "upstream/versions.json").read_text(encoding="utf-8"))
-    assert config["xanaos_version"] == "0.2.3"
+    assert config["xanaos_version"] == "0.3.0"
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
-    assert config["upstream"]["tag"] == "v0.5.5"
-    assert config["upstream"]["commit"] == "c104e49b8be613028c0214b36e50373b571dcffe"
+    assert config["upstream"]["tag"] == "v0.6.2"
+    assert config["upstream"]["commit"] == "bca8a4948c8decd27fad4ef3e7fe2a94b69e658d"
     assert config["android"]["compile_sdk"] >= config["android"]["target_sdk"]
     assert config["android"]["min_sdk"] == 26
     patcher = runpy.run_path(str(ROOT / "scripts/apply-pocketnt-patches.py"), run_name="xanaos_patcher_test")
     require_replace = patcher["require_replace"]
+    patch_build_asset_loop = patcher["patch_build_asset_loop"]
+    source_loop = "for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk,video}{,64,32}.dll; do"
+    patched_loop = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,sxs,ui,gl,vk,video}{,64,32}.dll; do"
+    assert patch_build_asset_loop(source_loop) == patched_loop
+    assert patch_build_asset_loop(patched_loop) == patched_loop, "PocketNT asset patch must be idempotent."
+    try:
+        patch_build_asset_loop("for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do")
+    except SystemExit as error:
+        assert "pntvideo" in str(error)
+    else:
+        raise AssertionError("The PocketNT 0.6.2 patch must fail closed when video DLL assets are missing.")
     nested_cases = [
         (
             "private float zoom = 1, panX, panY;",
