@@ -157,9 +157,15 @@ def main() -> None:
             raise SystemExit("Le contrat de fenêtres Android est incomplet : " + feature)
     for feature in ("createVirtualDisplay(", "ActivityOptions.makeBasic()", "setLaunchDisplayId(displayId)",
                     'getMethod("isActivityStartAllowedOnDisplay"', "setSurface(output)",
-                    "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY"):
+                    "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY",
+                    "setLaunchActivity(Activity activity)", "activity.startActivity(intent, options)",
+                    "isLaunchAllowed(activity, displayId, launch)", "CountDownLatch", "Looper.getMainLooper()"):
         if feature not in android_window_provider:
-            raise SystemExit("Le fournisseur d'écran virtuel est incomplet : " + feature)
+            raise SystemExit("Le fournisseur d'écran virtuel doit lancer depuis l'activité XanaOS visible : " + feature)
+    if "context.startActivity(launch" in android_window_provider:
+        raise SystemExit("Le lancement Android ne doit pas utiliser le contexte global de l'application.")
+    if "current.setLaunchActivity(context);" not in android_window_service:
+        raise SystemExit("L'activité active de XanaOS n'est pas transmise au service de fenêtres.")
     for feature in ("AndroidWindowFrameStore", "AndroidWindowHost", "AndroidWindowSurface",
                     "new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch",
                     'case "R"', 'case "C"'):
