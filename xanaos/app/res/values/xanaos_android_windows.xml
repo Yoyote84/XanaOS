@@ -7,4 +7,5 @@
     <string name="xanaos_android_windows_touch_status">Le contrôle tactile est actif.</string>
     <string name="xanaos_android_windows_touch_unavailable">Active le service Contrôle tactile XanaOS dans les paramètres d’accessibilité pour utiliser le tactile dans les fenêtres Android.</string>
     <string name="xanaos_android_windows_launch_failed">Impossible d’ouvrir l’application Android dans une fenêtre : %1$s</string>
+    <string name="xanaos_android_windows_fullscreen_fallback">%1$s ne peut pas être affichée correctement en fenêtre : ouverture en plein écran.</string>
 </resources>
