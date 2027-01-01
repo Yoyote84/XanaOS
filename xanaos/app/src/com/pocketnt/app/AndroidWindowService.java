@@ -3,6 +3,7 @@ package com.pocketnt.app;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Path;
@@ -11,6 +12,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -43,10 +45,24 @@ final class AndroidWindowService {
     private static final int MAX_REQUESTS_PER_POLL = 4;
     private static final int MAX_ANDROID_WINDOWS = 4;
     private static final long MAX_GESTURE_MS = 5_000L;
+    private static final long WINDOW_RENDER_TIMEOUT_MS = 8_000L;
+
+    static final int OPEN_MODE_AUTO = 0;
+    static final int OPEN_MODE_WINDOW = 1;
+    static final int OPEN_MODE_FULLSCREEN = 2;
+    private static final String APP_PREFS = "xanaos_android_apps";
+    private static final String OPEN_MODE_PREFIX = "open_mode:";
+    private static final String WINDOW_RESULT_PREFIX = "window_result:";
+    private static final String WINDOW_VERSION_PREFIX = "window_version:";
+
+    static String openModePreferenceKey(String packageName) {
+        return OPEN_MODE_PREFIX + packageName;
+    }
 
     private static AndroidWindowService instance;
 
     private final Context context;
+    private final SharedPreferences appPreferences;
     private final File windowsDirectory;
     private final AndroidVirtualDisplayProvider provider;
     private final AndroidWindowHost host;
@@ -63,15 +79,17 @@ final class AndroidWindowService {
         final String label;
         final int width;
         final int height;
+        final int openMode;
 
         Request(String id, String packageName, ComponentName component,
-                String label, int width, int height) {
+                String label, int width, int height, int openMode) {
             this.id = id;
             this.packageName = packageName;
             this.component = component;
             this.label = label;
             this.width = width;
             this.height = height;
+            this.openMode = openMode;
         }
     }
 
@@ -84,6 +102,9 @@ final class AndroidWindowService {
         int lastX;
         int lastY;
         AndroidWindowHost.Window window;
+        Runnable renderTimeout;
+        boolean fallbackStarted;
+        boolean windowConfirmed;
 
         WindowSession(Request request, AndroidWindowFrameStore frames) {
             this.request = request;
@@ -109,6 +130,7 @@ final class AndroidWindowService {
 
     private AndroidWindowService(Context context) {
         this.context = context;
+        appPreferences = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
         workerThread = new HandlerThread("XanaOS-AndroidWindowService");
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
@@ -128,6 +150,7 @@ final class AndroidWindowService {
                 if (session == null) return; // the first frame can beat the open() return
                 try {
                     session.frames.write(frame);
+                    if (window.hasUsableFrame) confirmUsableWindow(session);
                 } catch (IOException | RuntimeException error) {
                     Log.e(TAG, "Frame relay failed for " + session.request.id, error);
                     session.frames.status(3);
@@ -212,7 +235,9 @@ final class AndroidWindowService {
         String label = lines.size() >= 6 ? lines.get(5).trim() : packageName;
         if (label.isEmpty()) label = packageName;
         if (label.length() > 96) label = label.substring(0, 96);
-        return new Request(id, packageName, component, label, width, height);
+        int openMode = appPreferences.getInt(openModePreferenceKey(packageName), OPEN_MODE_AUTO);
+        if (openMode < OPEN_MODE_AUTO || openMode > OPEN_MODE_FULLSCREEN) openMode = OPEN_MODE_AUTO;
+        return new Request(id, packageName, component, label, width, height, openMode);
     }
 
     private static int parseDimension(String value, int fallback, int maximum) {
@@ -228,22 +253,43 @@ final class AndroidWindowService {
     }
 
     private void openRequest(Request request) {
-        AndroidWindowFrameStore frames = null;
+        AndroidWindowFrameStore frames;
         try {
-            writeApplicationIcon(request);
             frames = new AndroidWindowFrameStore(new File(windowsDirectory, request.id + ".frame"));
-            synchronized (this) {
-                if (byRequest.size() >= MAX_ANDROID_WINDOWS) {
-                    frames.status(4);
-                    frames.close();
-                    writeFailure(request.id, "XanaOS prend actuellement en charge au maximum quatre fenêtres Android.");
-                    return;
-                }
+        } catch (IOException | RuntimeException error) {
+            Log.e(TAG, "Unable to allocate frame store for " + request.packageName, error);
+            writeFailure(request.id, error.getMessage());
+            return;
+        }
+
+        if (request.openMode == OPEN_MODE_FULLSCREEN) {
+            launchFullscreenFallback(request, frames, null, "Mode plein écran choisi.", false);
+            return;
+        }
+        if (request.openMode == OPEN_MODE_AUTO && previouslyIncompatible(request.packageName)) {
+            launchFullscreenFallback(request, frames, null,
+                    "Application mémorisée comme incompatible avec les fenêtres.", false);
+            return;
+        }
+
+        boolean limitReached;
+        synchronized (this) {
+            limitReached = byRequest.size() >= MAX_ANDROID_WINDOWS;
+        }
+        if (limitReached) {
+            if (request.openMode == OPEN_MODE_AUTO) {
+                launchFullscreenFallback(request, frames, null, "Limite de fenêtres atteinte.", false);
+            } else {
+                failWindowRequest(request, frames,
+                        "XanaOS prend actuellement en charge au maximum quatre fenêtres Android.");
             }
+            return;
+        }
+
+        try {
+            if (!host.isAvailable()) throw new UnsupportedOperationException(host.unavailableReason());
+            writeApplicationIcon(request);
             WindowSession session = new WindowSession(request, frames);
-            // The helper creates the event file before publishing the .req file. Open it
-            // before starting Android so an immediate user close cannot remove the path
-            // before this process has an open handle to consume the final C event.
             File events = new File(windowsDirectory, request.id + ".events");
             if (events.isFile()) session.events = new RandomAccessFile(events, "r");
             AndroidWindowHost.Window window = host.open(
@@ -253,14 +299,124 @@ final class AndroidWindowService {
                 byRequest.put(request.id, session);
                 byWindow.put(window.id, session);
             }
-            Log.i(TAG, "Android app window ready: " + request.packageName + " / display " + window.displayId);
+            Log.i(TAG, "Android app window opened; checking rendered content: "
+                    + request.packageName + " / display " + window.displayId);
+            if (window.hasUsableFrame) {
+                confirmUsableWindow(session);
+            } else {
+                session.renderTimeout = () -> onWindowRenderTimeout(session);
+                worker.postDelayed(session.renderTimeout, WINDOW_RENDER_TIMEOUT_MS);
+            }
         } catch (Exception error) {
-            if (frames != null) {
-                frames.status(4); // the native Win32 window displays a clear launch failure
+            Log.e(TAG, "Unable to open Android app window " + request.packageName, error);
+            if (request.openMode == OPEN_MODE_AUTO) {
+                launchFullscreenFallback(request, frames, null,
+                        error.getMessage() == null ? "Android a refusé la fenêtre." : error.getMessage(), true);
+            } else {
+                failWindowRequest(request, frames, error.getMessage());
+            }
+        }
+    }
+
+    private void confirmUsableWindow(WindowSession session) {
+        synchronized (session) {
+            if (session.fallbackStarted || session.windowConfirmed) return;
+            session.windowConfirmed = true;
+            if (session.renderTimeout != null) {
+                worker.removeCallbacks(session.renderTimeout);
+                session.renderTimeout = null;
+            }
+        }
+        if (session.request.openMode == OPEN_MODE_AUTO) {
+            rememberWindowCompatibility(session.request.packageName, true);
+        }
+        Log.i(TAG, "Android window rendered usable content for " + session.request.packageName);
+    }
+
+    private void onWindowRenderTimeout(WindowSession session) {
+        synchronized (session) {
+            if (session.fallbackStarted || session.windowConfirmed || session.window == null) return;
+            session.renderTimeout = null;
+        }
+        if (session.request.openMode == OPEN_MODE_AUTO) {
+            launchFullscreenFallback(session.request, session.frames, session,
+                    "Aucun contenu exploitable n'est apparu dans l'écran virtuel.", true);
+        } else {
+            session.frames.status(4);
+            writeFailure(session.request.id,
+                    "L'application n'a pas produit de contenu visible dans la fenêtre. Essaie le mode Automatique ou Plein écran.");
+            Log.w(TAG, "Forced window mode produced no visible frame for " + session.request.packageName);
+        }
+    }
+
+    private void launchFullscreenFallback(Request request, AndroidWindowFrameStore frames,
+                                          WindowSession session, String reason, boolean rememberFailure) {
+        if (session != null) {
+            synchronized (session) {
+                if (session.fallbackStarted) return;
+                session.fallbackStarted = true;
+                if (session.renderTimeout != null) {
+                    worker.removeCallbacks(session.renderTimeout);
+                    session.renderTimeout = null;
+                }
+            }
+        }
+        try {
+            host.launchFullscreen(request.component);
+            if (rememberFailure && request.openMode == OPEN_MODE_AUTO) {
+                rememberWindowCompatibility(request.packageName, false);
+            }
+            if (session != null && session.window != null) {
+                session.frames.status(5);
+                host.close(session.window.id);
+            } else {
+                frames.status(5);
                 frames.close();
             }
-            Log.e(TAG, "Unable to open Android app window " + request.packageName, error);
+            Log.i(TAG, "Opened " + request.packageName + " fullscreen fallback: " + reason);
+            Toast.makeText(context,
+                    context.getString(R.string.xanaos_android_windows_fullscreen_fallback, request.label),
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            if (session != null) {
+                session.frames.status(4);
+            } else {
+                frames.status(4);
+                frames.close();
+            }
             writeFailure(request.id, error.getMessage());
+            Log.e(TAG, "Fullscreen fallback failed for " + request.packageName, error);
+        }
+    }
+
+    private void failWindowRequest(Request request, AndroidWindowFrameStore frames, String detail) {
+        frames.status(4);
+        frames.close();
+        writeFailure(request.id, detail);
+    }
+
+    private boolean previouslyIncompatible(String packageName) {
+        String version = packageVersion(packageName);
+        String savedVersion = appPreferences.getString(WINDOW_VERSION_PREFIX + packageName, "");
+        return version.equals(savedVersion)
+                && appPreferences.getInt(WINDOW_RESULT_PREFIX + packageName, -1) == 0;
+    }
+
+    private void rememberWindowCompatibility(String packageName, boolean supported) {
+        appPreferences.edit()
+                .putString(WINDOW_VERSION_PREFIX + packageName, packageVersion(packageName))
+                .putInt(WINDOW_RESULT_PREFIX + packageName, supported ? 1 : 0)
+                .apply();
+    }
+
+    private String packageVersion(String packageName) {
+        try {
+            android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(packageName, 0);
+            return String.valueOf(info.versionName) + ":" + info.lastUpdateTime;
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            return "missing";
+        } catch (RuntimeException error) {
+            return "unknown";
         }
     }
 
@@ -423,6 +579,7 @@ final class AndroidWindowService {
     private synchronized void removeWindow(long windowId) {
         WindowSession session = byWindow.remove(windowId);
         if (session == null) return;
+        if (session.renderTimeout != null) worker.removeCallbacks(session.renderTimeout);
         byRequest.remove(session.request.id);
         try {
             if (session.events != null) session.events.close();
