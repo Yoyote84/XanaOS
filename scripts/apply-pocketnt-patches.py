@@ -38,13 +38,13 @@ def patch_build_asset_loop(build_text: str) -> str:
     prefix = "for f in pntshell.exe "
     suffix = "{,64,32}.dll; do"
     for index, line in enumerate(lines):
-        body = line.rstrip("\\r\\n")
+        body = line.rstrip(chr(13) + chr(10))
         if not body.startswith(prefix) or not body.endswith(suffix):
             continue
         remainder = body[len(prefix):-len(suffix)]
         has_helper = remainder.startswith("xanaosandroid.exe ")
         if has_helper:
-            remainder = remainder[len("xanaosandroid.exe "):]
+            remainder = remainder[len("xanaosandroid.exe "): ]
         if not remainder.startswith("pnt{") or not remainder.endswith("}"):
             continue
         dll_names = remainder[len("pnt{"):-1]
@@ -60,10 +60,12 @@ def patch_build_asset_loop(build_text: str) -> str:
     if has_helper:
         return build_text
 
-    body = original.rstrip("\\r\\n")
+    body = original.rstrip(chr(13) + chr(10))
     newline = original[len(body):]
     lines[index] = prefix + "xanaosandroid.exe " + body[len(prefix):] + newline
-    return "".join(lines)\n\ndef version_code(version: str) -> int:
+    return "".join(lines)
+
+def version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
         raise SystemExit(f"Version XanaOS invalide : {version}")
