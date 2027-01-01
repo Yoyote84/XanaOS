@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feat/galaxy-z-flip6-launcher"]
   workflow_dispatch:
 
 permissions:
