@@ -207,7 +207,7 @@ void drawFrame(App* app, HWND hwnd, HDC dc, const RECT& client) {
     if (before != after || (after & 1)) InvalidateRect(hwnd, nullptr, FALSE);
 
     LONG status = app->header->status;
-    if (status == 1 || status == 2 || status == 3) {
+    if (status == 1 || status == 2 || status == 3 || status == 4) {
         RECT notice = client;
         notice.top = std::max(notice.top, notice.bottom - 34);
         FillRect(dc, &notice, reinterpret_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
@@ -217,7 +217,9 @@ void drawFrame(App* app, HWND hwnd, HDC dc, const RECT& client) {
             ? L"Active « Contrôle tactile XanaOS » dans les paramètres d'accessibilité."
             : status == 2
                 ? L"Clavier Android : transfert des touches non disponible dans ce prototype."
-                : L"Le flux de l'application Android a rencontré une erreur.";
+                : status == 3
+                    ? L"Le flux de l'application Android a rencontré une erreur."
+                    : L"Pas de contenu exploitable. Essaie le mode Automatique ou Plein écran.";
         DrawTextW(dc, message, -1, &notice, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
 }
@@ -278,6 +280,12 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             }
         }
         bool changed = frameChanged(app);
+        // Status 5 means Android opened the app normally on the phone display.
+        if (app->header && app->header->status == 5) {
+            appendEvent(app, L"C");
+            DestroyWindow(hwnd);
+            return 0;
+        }
         if (app->header && app->header->status != app->lastStatus) {
             app->lastStatus = app->header->status;
             changed = true;
