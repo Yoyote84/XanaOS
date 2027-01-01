@@ -1,10 +1,12 @@
 package com.pocketnt.app;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.SharedPreferences;
@@ -15,6 +17,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
@@ -61,6 +64,14 @@ public final class AndroidAppsActivity extends Activity {
     private SharedPreferences preferences;
     private Set<String> favorites = new HashSet<>();
     private boolean favoritesOnly;
+    private boolean packageReceiverRegistered;
+    private final BroadcastReceiver packageChanges = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            // Refresh the launcher catalogue as soon as Android installs, replaces,
+            // enables, disables, or removes an application while this screen is open.
+            loadApps();
+        }
+    };
 
     private static final class AndroidApp {
         final String label;
@@ -247,7 +258,40 @@ public final class AndroidAppsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        registerPackageChanges();
         loadApps();
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterPackageChanges();
+        super.onPause();
+    }
+
+    private void registerPackageChanges() {
+        if (packageReceiverRegistered) return;
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        filter.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(packageChanges, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(packageChanges, filter);
+        }
+        packageReceiverRegistered = true;
+    }
+
+    private void unregisterPackageChanges() {
+        if (!packageReceiverRegistered) return;
+        try {
+            unregisterReceiver(packageChanges);
+        } catch (IllegalArgumentException ignored) {
+            // Lifecycle teardown may race a package broadcast on some Android builds.
+        }
+        packageReceiverRegistered = false;
     }
 
     /** Android's launcher visibility gives us every app that exposes a launchable activity. */
