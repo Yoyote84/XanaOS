@@ -62,7 +62,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
     @Override
     public int launch(ComponentName component, String label, Surface output,
                       int width, int height, int densityDpi) {
-        if (component == null || output == null || !output.isValid) return -1;
+        if (component == null || output == null || !output.isValid()) return -1;
         if (width < 64 || height < 64 || width > MAX_WIDTH || height > MAX_HEIGHT
                 || densityDpi < 80 || densityDpi > 640) {
             throw new IllegalArgumentException("Dimensions de l'application Android hors limites.");
@@ -121,7 +121,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
         synchronized (this) {
             virtual = owned.get(displayId);
         }
-        if (virtual == null || output == null || !output.isValid
+        if (virtual == null || output == null || !output.isValid()
                 || width < 64 || height < 64 || width > MAX_WIDTH || height > MAX_HEIGHT) {
             return false;
         }
