@@ -83,6 +83,11 @@ def main() -> None:
     native_helper = (ROOT / "xanaos/windows/XanaOSAndroidWindow.cpp").read_text(encoding="utf-8")
     for feature in ("createVirtualDisplay(", "setLaunchDisplayId(displayId)", "isActivityStartAllowedOnDisplay", "setSurface(output)"):
         assert feature in window_provider, "VirtualDisplay provider is incomplete: " + feature
+    for feature in ("setLaunchActivity(Activity activity)", "activity.startActivity(intent, options)",
+                    "isLaunchAllowed(activity, displayId, launch)", "CountDownLatch", "Looper.getMainLooper()"):
+        assert feature in window_provider, "Secondary-display launch must use the visible Activity on the main thread: " + feature
+    assert "context.startActivity(launch" not in window_provider, "Do not start a secondary-display activity from the application Context."
+    assert "current.setLaunchActivity(context);" in window_service, "Pass the active PocketNT Activity to the virtual-display provider."
     patcher_source = (ROOT / "scripts/apply-pocketnt-patches.py").read_text(encoding="utf-8")
     assert "session.kernel.updateXanaOSProgram();" in patcher_source
     assert "void updateXanaOSProgram()" in patcher_source
