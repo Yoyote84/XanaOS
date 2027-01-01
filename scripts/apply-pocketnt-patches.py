@@ -31,6 +31,29 @@ def remove_if_present(text: str, block: str) -> str:
     return text.replace(block, "", 1) if block in text else text
 
 
+def patch_build_asset_loop(build_text: str) -> str:
+    """Add the XanaOS Win32 helper while preserving PocketNT's complete DLL asset set."""
+    pattern = re.compile(
+        r"(?m)^(?P<indent>[ \\t]*)for f in pntshell\\.exe "
+        r"(?P<helper>xanaosandroid\\.exe )?"
+        r"(?P<dlls>pnt\\{[a-z0-9,]+\\}\\{,64,32\\}\\.dll); do$"
+    )
+    matches = list(pattern.finditer(build_text))
+    if len(matches) != 1:
+        raise SystemExit("Patch impossible : boucle d'assets PocketNT absente ou ambiguë.")
+    match = matches[0]
+    dll_names = re.fullmatch(r"pnt\\{([^}]+)\\}\\{,64,32\\}\\.dll", match.group("dlls"))
+    if not dll_names or "video" not in dll_names.group(1).split(","):
+        raise SystemExit("PocketNT doit empaqueter les DLL vidéo pntvideo.dll, pntvideo64.dll et pntvideo32.dll.")
+    if match.group("helper"):
+        return build_text
+    replacement = (
+        f"{match.group('indent')}for f in pntshell.exe xanaosandroid.exe "
+        f"{match.group('dlls')}; do"
+    )
+    return build_text[:match.start()] + replacement + build_text[match.end():]
+
+
 def version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
@@ -515,10 +538,8 @@ def patch_java(source: Path) -> None:
 
     build_path = source / "scripts/build_apk.sh"
     build_text = build_path.read_text(encoding="utf-8")
-    asset_loop = "for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
-    asset_loop_patched = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
-    build_text = require_replace(build_text, asset_loop, asset_loop_patched,
-                                 "copie du helper Win32 dans les assets APK")
+    build_text = patch_build_asset_loop(build_text)
+    build_path.write_text(build_text, encoding="utf-8")
     build_path.write_text(build_text, encoding="utf-8")
 
 
