@@ -361,6 +361,7 @@ public final class AndroidAppsActivity extends Activity {
                 : getString(R.string.xanaos_android_apps_add_favorite);
         String[] actions = {
                 getString(R.string.xanaos_android_apps_open),
+                getString(R.string.xanaos_android_apps_open_mode),
                 getString(R.string.xanaos_android_apps_settings),
                 getString(R.string.xanaos_android_apps_create_shortcut),
                 favoriteAction,
@@ -374,21 +375,47 @@ public final class AndroidAppsActivity extends Activity {
                             open(app);
                             break;
                         case 1:
-                            openSettings(app);
+                            showOpenMode(app);
                             break;
                         case 2:
-                            createDesktopShortcut(app);
+                            openSettings(app);
                             break;
                         case 3:
-                            toggleFavorite(app);
+                            createDesktopShortcut(app);
                             break;
                         case 4:
+                            toggleFavorite(app);
+                            break;
+                        case 5:
                             askToUninstall(app);
                             break;
                         default:
                             break;
                     }
                 })
+                .show();
+    }
+
+    private void showOpenMode(AndroidApp app) {
+        String key = AndroidWindowService.openModePreferenceKey(app.packageName);
+        int current = preferences.getInt(key, AndroidWindowService.OPEN_MODE_AUTO);
+        if (current < AndroidWindowService.OPEN_MODE_AUTO || current > AndroidWindowService.OPEN_MODE_FULLSCREEN) {
+            current = AndroidWindowService.OPEN_MODE_AUTO;
+        }
+        String[] modes = {
+                getString(R.string.xanaos_android_apps_mode_auto),
+                getString(R.string.xanaos_android_apps_mode_window),
+                getString(R.string.xanaos_android_apps_mode_fullscreen)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.xanaos_android_apps_open_mode_title, app.label))
+                .setSingleChoiceItems(modes, current, (dialog, which) -> {
+                    preferences.edit().putInt(key, which).apply();
+                    Toast.makeText(this, getString(R.string.xanaos_android_apps_mode_saved, modes[which]),
+                            Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
