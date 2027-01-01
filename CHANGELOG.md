@@ -1,5 +1,12 @@
 # Historique XanaOS
 
+## 0.2.3
+
+- Ajoute trois modes d'ouverture par application : Automatique, Toujours essayer en fenêtre et Toujours en plein écran.
+- En mode Automatique, vérifie le contenu rendu sur l'écran virtuel ; en cas de refus ou d'écran inutilisable, ouvre l'application normalement en plein écran.
+- Mémorise le résultat par version de l'application et retente automatiquement après une mise à jour.
+- Ferme la fenêtre Win32 provisoire après le repli plein écran et affiche une notification explicite.
+
 ## 0.2.2
 
 - Met en attente l'ouverture d'une application Android et ne transmet la commande Win32 qu'après le retour de MainActivity au premier plan.
