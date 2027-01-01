@@ -11,7 +11,7 @@ Ce dépôt est désormais consacré à ce seul projet :
 - gestion des applications Android depuis le menu PocketNT : recherche, favoris, paramètres, désinstallation et raccourcis vers le bureau Windows ;
 - fenêtres Android dans le bureau PocketNT en mode hybride : fenêtre Win32 si l'application rend correctement son contenu, sinon ouverture plein écran Android ; réglage Automatique / Fenêtre / Plein écran mémorisé par application ;
 - diagnostic en direct des manettes Bluetooth/USB et filtre PocketNT plus tolérant ;
-- moteur amont PocketNT épinglé sur la version stable v0.5.5 ;
+- moteur amont PocketNT épinglé sur la version stable v0.6.2 ;
 - profils d'affichage intérieur et FlexWindow indépendants sur le Galaxy Z Flip6 ;
 - reprise de XanaOS sur le FlexWindow documentée avec Lib Launcher ;
 - vérification quotidienne des nouvelles versions de PocketNT et des SDK Android stables ;
@@ -82,7 +82,7 @@ Prérequis de compilation : Java 21, Android SDK/NDK, Ninja et Zig.
 ~~~bash
 git clone https://github.com/Yoyote84/XanaOS.git
 cd XanaOS
-git clone --depth 1 --branch v0.5.5 https://github.com/everettjf/PocketNT.git ../PocketNT
+git clone --depth 1 --branch v0.6.2 https://github.com/everettjf/PocketNT.git ../PocketNT
 bash scripts/build-xanaos.sh ../PocketNT
 ~~~
 
