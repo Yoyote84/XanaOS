@@ -63,8 +63,7 @@ def patch_build_asset_loop(build_text: str) -> str:
     body = original.rstrip("\\r\\n")
     newline = original[len(body):]
     lines[index] = prefix + "xanaosandroid.exe " + body[len(prefix):] + newline
-    return "".join(lines)
-def version_code(version: str) -> int:
+    return "".join(lines)\n\ndef version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
         raise SystemExit(f"Version XanaOS invalide : {version}")
