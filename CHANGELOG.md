@@ -1,5 +1,12 @@
 # Historique XanaOS
 
+## 0.2.2
+
+- Met en attente l'ouverture d'une application Android et ne transmet la commande Win32 qu'après le retour de MainActivity au premier plan.
+- Réessaie brièvement lorsque la session PocketNT n'est pas encore prête et affiche une erreur si le lancement ne peut pas être transmis.
+- Diffère de 350 ms l'actualisation du catalogue après les broadcasts de paquets pour éviter de lire une liste d'applications momentanément obsolète.
+- Ajoute des contrôles de régression sur l'ordre de lancement et le rafraîchissement du catalogue.
+
 ## 0.2.1
 
 - Actualise automatiquement le catalogue Android lors de l'installation, du remplacement, de l'activation ou de la suppression d'une application.
