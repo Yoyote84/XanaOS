@@ -2,6 +2,10 @@
 
 ## 0.2.1
 
+- Ajoute des fenêtres Android hébergées dans de véritables fenêtres Win32 PocketNT via un helper ARM64, un écran virtuel Android et un flux d'images partagé.
+- Ajoute le transfert tactile facultatif vers l'écran virtuel via un service d'accessibilité sans lecture du contenu des fenêtres.
+- Corrige la compilation du routage tactile réflexif et l'utilisation de Surface.isValid().
+- Renforce les tests de régression pour ces API Android.
 - Remplace le téléchargement via navigateur par un programme de mise à jour intégré aux releases publiques XanaOS.
 - Recherche la dernière release stable du dépôt GitHub public et compare les versions sémantiques.
 - Télécharge l’APK dans le cache avec progression et possibilité d’annuler.
