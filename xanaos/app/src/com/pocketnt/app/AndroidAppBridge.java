@@ -24,6 +24,9 @@ final class AndroidAppBridge {
     private static final long POLL_MS = 80L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static WeakReference<MainActivity> desktop = new WeakReference<>(null);
+    private static final int MAX_PENDING_LAUNCH_ATTEMPTS = 40;
+    private static String pendingWindowsCommand;
+    private static int pendingLaunchAttempts;
 
     private static final Runnable POLL = new Runnable() {
         @Override
@@ -33,6 +36,7 @@ final class AndroidAppBridge {
                 desktop = new WeakReference<>(null);
                 return;
             }
+            dispatchPendingWindow(host); // wait until the desktop session is active again
             dispatchOne(host); // legacy shortcuts created by older XanaOS versions
             AndroidWindowService.poll(host);
             MAIN.postDelayed(this, POLL_MS);
@@ -55,6 +59,10 @@ final class AndroidAppBridge {
         // that receives the Win32 launch command. Drop it only when the activity ends.
         if (activity.isFinishing() || activity.isDestroyed()) {
             desktop = new WeakReference<>(null);
+            synchronized (AndroidAppBridge.class) {
+                pendingWindowsCommand = null;
+                pendingLaunchAttempts = 0;
+            }
         }
     }
 
@@ -72,11 +80,60 @@ final class AndroidAppBridge {
         String safeLabel = safeLabel(label);
         String command = "C:\\Windows\\System32\\XanaOSAndroid.exe\t"
                 + packageName + "\t" + component.flattenToString() + "\t" + safeLabel;
+        synchronized (AndroidAppBridge.class) {
+            if (pendingWindowsCommand != null) {
+                throw new IOException("Une ouverture Android est déjà en attente.");
+            }
+            pendingWindowsCommand = command;
+            pendingLaunchAttempts = 0;
+        }
+        // AndroidAppsActivity returns to the desktop after this call. The command is
+        // sent only by the next foreground poll, after MainActivity has resumed.
+    }
+
+    private static void dispatchPendingWindow(MainActivity host) {
+        final String command;
+        synchronized (AndroidAppBridge.class) {
+            command = pendingWindowsCommand;
+        }
+        if (command == null) return;
         try {
             host.startWindowsProgram(command);
-        } catch (RuntimeException error) {
-            throw new IOException("Impossible de démarrer la fenêtre Windows.", error);
+            synchronized (AndroidAppBridge.class) {
+                if (command.equals(pendingWindowsCommand)) {
+                    pendingWindowsCommand = null;
+                    pendingLaunchAttempts = 0;
+                }
+            }
+        } catch (IllegalStateException notReady) {
+            boolean expired = false;
+            synchronized (AndroidAppBridge.class) {
+                if (command.equals(pendingWindowsCommand)) {
+                    pendingLaunchAttempts++;
+                    expired = pendingLaunchAttempts >= MAX_PENDING_LAUNCH_ATTEMPTS;
+                    if (expired) {
+                        pendingWindowsCommand = null;
+                        pendingLaunchAttempts = 0;
+                    }
+                }
+            }
+            if (expired) showPendingLaunchError(host, notReady);
+        } catch (RuntimeException failure) {
+            synchronized (AndroidAppBridge.class) {
+                if (command.equals(pendingWindowsCommand)) {
+                    pendingWindowsCommand = null;
+                    pendingLaunchAttempts = 0;
+                }
+            }
+            showPendingLaunchError(host, failure);
         }
+    }
+
+    private static void showPendingLaunchError(MainActivity host, RuntimeException error) {
+        String detail = error.getMessage() == null ? "Session PocketNT indisponible." : error.getMessage();
+        Toast.makeText(host,
+                host.getString(R.string.xanaos_android_windows_launch_failed, detail),
+                Toast.LENGTH_LONG).show();
     }
 
     /** Creates a Windows desktop shortcut that launches the same native window helper. */
