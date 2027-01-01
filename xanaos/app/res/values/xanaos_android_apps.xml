@@ -10,6 +10,12 @@
     <string name="xanaos_android_apps_all">Android</string>
     <string name="xanaos_android_apps_favorites">Favoris</string>
     <string name="xanaos_android_apps_open">Ouvrir</string>
+    <string name="xanaos_android_apps_open_mode">Mode d’ouverture</string>
+    <string name="xanaos_android_apps_open_mode_title">Mode d’ouverture de %1$s</string>
+    <string name="xanaos_android_apps_mode_auto">Automatique — fenêtre si possible, sinon plein écran</string>
+    <string name="xanaos_android_apps_mode_window">Toujours essayer en fenêtre</string>
+    <string name="xanaos_android_apps_mode_fullscreen">Toujours en plein écran</string>
+    <string name="xanaos_android_apps_mode_saved">Mode enregistré : %1$s</string>
     <string name="xanaos_android_apps_settings">Paramètres de l’application</string>
     <string name="xanaos_android_apps_settings_failed">Impossible d’ouvrir les paramètres Android.</string>
     <string name="xanaos_android_apps_create_shortcut">Créer un raccourci sur le bureau Windows</string>
