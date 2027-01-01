@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     config = json.loads((ROOT / "upstream/versions.json").read_text(encoding="utf-8"))
-    assert config["xanaos_version"] == "0.2.2"
+    assert config["xanaos_version"] == "0.2.3"
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
@@ -109,8 +109,27 @@ def main() -> None:
     assert 'getAssets().open("xanaosandroid.exe")' in patcher_source
     for feature in ("0x58414E41", "MAX_WIDTH = 1920", "MAX_HEIGHT = 1600", "mapped.putLong(8, complete)"):
         assert feature in frame_store, "Shared Android frame store is incomplete: " + feature
-    for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\""):
-        assert feature in window_service, "Android window service is incomplete: " + feature
+    for feature in ("new AndroidVirtualDisplayProvider(context)", "host.open(", "dispatchTouch", "case \"R\"", "case \"C\"",
+                    "OPEN_MODE_AUTO", "OPEN_MODE_WINDOW", "OPEN_MODE_FULLSCREEN",
+                    "launchFullscreenFallback", "previouslyIncompatible", "WINDOW_RENDER_TIMEOUT_MS",
+                    "rememberWindowCompatibility", "confirmUsableWindow"):
+        assert feature in window_service, "Android hybrid window/fullscreen service is incomplete: " + feature
+    provider_source = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidVirtualDisplayProvider.java").read_text(encoding="utf-8")
+    for feature in ("launchFullscreen(ComponentName component)", "setComponent(component)",
+                    "FLAG_ACTIVITY_RESET_TASK_IF_NEEDED"):
+        assert feature in provider_source, "Default-display Android fallback is incomplete: " + feature
+    window_host = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowHost.java").read_text(encoding="utf-8")
+    window_surface = (ROOT / "xanaos/app/src/com/pocketnt/app/AndroidWindowSurface.java").read_text(encoding="utf-8")
+    for feature in ("hasVisibleContent()",):
+        assert feature in window_surface, "Rendered-content detection is incomplete: " + feature
+    assert "window.hasUsableFrame" in window_host
+    android_strings = (ROOT / "xanaos/app/res/values/xanaos_android_apps.xml").read_text(encoding="utf-8")
+    for feature in ("xanaos_android_apps_mode_auto", "xanaos_android_apps_mode_window",
+                    "xanaos_android_apps_mode_fullscreen", "xanaos_android_apps_open_mode"):
+        assert feature in android_strings, "Per-app open mode labels are missing: " + feature
+    assert "showOpenMode(app)" in android_apps_activity
+    assert "AndroidWindowService.openModePreferenceKey(app.packageName)" in android_apps_activity
+    assert "status == 5" in native_helper, "The provisional HWND must close after fullscreen fallback."
     assert window_service.index('new RandomAccessFile(events, "r")') < window_service.index("host.open("), "Open the close-event mailbox before launching Android."
     for feature in ('getMethod("setDisplayId", int.class)', "setDisplay.invoke(builder, displayId)", "dispatchGesture("):
         assert feature in accessibility, "Touch routing service is incomplete: " + feature
