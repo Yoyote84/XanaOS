@@ -1,5 +1,6 @@
 package com.pocketnt.app;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -102,6 +103,7 @@ final class AndroidWindowService {
             current = instance;
         }
         if (current == null) return;
+        current.setLaunchActivity(context);
         current.schedulePoll();
     }
 
@@ -140,6 +142,12 @@ final class AndroidWindowService {
                 Log.e(TAG, "Android window failure: " + window.label, error);
             }
         });
+    }
+
+    private void setLaunchActivity(Context context) {
+        if (context instanceof Activity) {
+            provider.setLaunchActivity((Activity) context);
+        }
     }
 
     /** Keep filesystem IO, VirtualDisplay calls and image-session setup off the UI thread. */
