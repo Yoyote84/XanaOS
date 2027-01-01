@@ -2,6 +2,8 @@
 
 Le menu PocketNT ouvre **Applications Android**, avec trois onglets : **Windows**, **Android** et **Favoris**. Windows liste les programmes installés dans PocketNT ; Android liste les activités Android visibles avec `MAIN` et `LAUNCHER` ; Favoris filtre les applications Android épinglées. XanaOS ne demande pas `QUERY_ALL_PACKAGES`.
 
+Le catalogue se rafraîchit au retour à l'écran et écoute aussi les événements Android d'installation, de remplacement, d'activation et de suppression des paquets. Une nouvelle application qui expose une activité `MAIN`/`LAUNCHER` apparaît donc sans réinstaller XanaOS ni relancer manuellement le catalogue. Chaque entrée Android du catalogue utilise le même lancement par fenêtre Win32 PocketNT (appui simple ou action « Ouvrir »). L'application n'est pas lancée automatiquement dès son installation : elle est disponible dans le catalogue et s'ouvre en fenêtre lorsqu'on la sélectionne.
+
 ## Ouvrir une application dans le bureau Windows
 
 Un appui sur une application demande maintenant à PocketNT de lancer `C:\Windows\System32\XanaOSAndroid.exe`. Ce helper crée une vraie fenêtre Win32 de premier niveau ; son titre reprend le nom de l'application. PocketNT gère ensuite le cadre, la barre de titre, le déplacement, le redimensionnement, l'ordre Z, la barre des tâches et Alt+Tab comme pour un programme Windows ordinaire.
