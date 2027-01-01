@@ -76,7 +76,7 @@ final class AndroidVirtualDisplayProvider implements AndroidWindowHost.Provider 
 
     @Override
     public int launch(ComponentName component, String label, Surface output,
-                      int width, int height, int densityDpi) {
+                      int width, int height, int densityDpi) throws Exception {
         if (component == null || output == null || !output.isValid()) return -1;
         if (width < 64 || height < 64 || width > MAX_WIDTH || height > MAX_HEIGHT
                 || densityDpi < 80 || densityDpi > 640) {
