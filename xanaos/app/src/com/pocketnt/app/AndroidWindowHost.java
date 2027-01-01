@@ -32,6 +32,9 @@ final class AndroidWindowHost implements AutoCloseable {
         int launch(ComponentName component, String label, Surface output,
                    int width, int height, int densityDpi) throws Exception;
 
+        /** Launch the same activity normally on Android's default display. */
+        void launchFullscreen(ComponentName component) throws Exception;
+
         /** Resize/rebind the task output surface. */
         boolean resize(int displayId, Surface output, int width, int height, int densityDpi);
 
@@ -57,6 +60,8 @@ final class AndroidWindowHost implements AutoCloseable {
         volatile int width;
         volatile int height;
         volatile int densityDpi;
+        volatile int framesReceived;
+        volatile boolean hasUsableFrame;
 
         private Window(long id, ComponentName component, String label, int displayId,
                        int width, int height, int densityDpi) {
@@ -124,7 +129,11 @@ final class AndroidWindowHost implements AutoCloseable {
                 new AndroidWindowSurface.Listener() {
                     @Override public void onFrame(AndroidWindowSurface.Frame frame) {
                         Window window = holder[0];
-                        if (window != null && !closed) listener.onFrame(window, frame);
+                        if (window != null && !closed) {
+                            window.framesReceived++;
+                            if (!window.hasUsableFrame && frame.hasVisibleContent()) window.hasUsableFrame = true;
+                            listener.onFrame(window, frame);
+                        }
                     }
 
                     @Override public void onFailure(Throwable error) {
@@ -154,6 +163,11 @@ final class AndroidWindowHost implements AutoCloseable {
             frames.close();
             throw error;
         }
+    }
+
+    void launchFullscreen(ComponentName component) throws Exception {
+        if (closed) throw new IllegalStateException("Le service de fenêtres XanaOS est arrêté.");
+        provider.launchFullscreen(component);
     }
 
     boolean resize(long windowId, int width, int height, int densityDpi) {
