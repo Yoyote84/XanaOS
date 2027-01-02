@@ -31,6 +31,97 @@ def remove_if_present(text: str, block: str) -> str:
     return text.replace(block, "", 1) if block in text else text
 
 
+def patch_build_asset_loop(build_text: str) -> str:
+    """Add the XanaOS Win32 helper while preserving PocketNT's complete DLL asset set."""
+    lines = build_text.splitlines(keepends=True)
+    matches: list[tuple[int, str, str, bool]] = []
+    prefix = "for f in pntshell.exe "
+    suffix = "{,64,32}.dll; do"
+    for index, line in enumerate(lines):
+        body = line.rstrip(chr(13) + chr(10))
+        if not body.startswith(prefix) or not body.endswith(suffix):
+            continue
+        remainder = body[len(prefix):-len(suffix)]
+        has_helper = remainder.startswith("xanaosandroid.exe ")
+        if has_helper:
+            remainder = remainder[len("xanaosandroid.exe "):]
+        if not remainder.startswith("pnt{") or not remainder.endswith("}"):
+            continue
+        dll_names = remainder[len("pnt{"):-1]
+        if not dll_names or any(not name for name in dll_names.split(",")):
+            continue
+        matches.append((index, line, dll_names, has_helper))
+
+    if len(matches) != 1:
+        raise SystemExit("Patch impossible : boucle d'assets PocketNT absente ou ambiguë.")
+    index, original, dll_names, has_helper = matches[0]
+    dll_families = set(dll_names.split(","))
+    if "video" not in dll_families:
+        raise SystemExit("PocketNT doit empaqueter les DLL vidéo pntvideo.dll, pntvideo64.dll et pntvideo32.dll.")
+    required_drivers = {"camera", "mf", "devenum", "capture"}
+    missing_drivers = sorted(required_drivers - dll_families)
+    if missing_drivers:
+        raise SystemExit(
+            "PocketNT doit empaqueter les pilotes caméra/capture : " + ", ".join(missing_drivers)
+        )
+    if has_helper:
+        return build_text
+
+    body = original.rstrip(chr(13) + chr(10))
+    newline = original[len(body):]
+    lines[index] = prefix + "xanaosandroid.exe " + body[len(prefix):] + newline
+    return "".join(lines)
+
+
+def patch_build_app_label(build_text: str) -> str:
+    """Keep the custom XanaOS package label when PocketNT prepares a dev build."""
+    old = r"\1PocketNT dev/"
+    new = r"\1XanaOS/"
+    old_count = build_text.count(old)
+    new_count = build_text.count(new)
+    if old_count == 1 and new_count == 0:
+        return build_text.replace(old, new, 1)
+    if old_count == 0 and new_count == 1:
+        return build_text
+    raise SystemExit(
+        "Patch impossible : le remplacement du nom d'application PocketNT dev est absent ou ambigu."
+    )
+
+
+def patch_panel_view_detach(panel_text: str) -> str:
+    """Normalize PocketNT's detach hook and persist XanaOS viewport state exactly once."""
+    method_pattern = re.compile(
+        r"(?ms)^    @Override\n    protected void onDetachedFromWindow\(\) \{.*?^    \}"
+    )
+    methods = list(method_pattern.finditer(panel_text))
+    if not methods:
+        raise SystemExit("Patch impossible : onDetachedFromWindow() absent de PanelView.")
+    for match in methods:
+        body = match.group(0)
+        if "getViewTreeObserver().removeOnPreDrawListener(awaits);" not in body or "super.onDetachedFromWindow();" not in body:
+            raise SystemExit("Patch impossible : contenu inattendu dans onDetachedFromWindow().")
+    patched_method = """    @Override
+    protected void onDetachedFromWindow() {
+        saveViewport();
+        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
+        super.onDetachedFromWindow();
+    }"""
+    # Rewrite all original matches in one regex pass. Editing from saved offsets
+    # after replacing the first match shifts the offsets of later duplicates.
+    canonical_written = False
+
+    def normalize_method(match: re.Match[str]) -> str:
+        nonlocal canonical_written
+        if canonical_written:
+            return ""
+        canonical_written = True
+        return patched_method
+
+    panel_text = method_pattern.sub(normalize_method, panel_text)
+    if len(list(method_pattern.finditer(panel_text))) != 1:
+        raise SystemExit("PanelView doit conserver exactement un onDetachedFromWindow().")
+    return panel_text
+
 def version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
@@ -333,14 +424,7 @@ def patch_java(source: Path) -> None:
                 .putFloat(screenProfile + "viewport_pan_x", panX)
                 .putFloat(screenProfile + "viewport_pan_y", panY)
                 .apply();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        saveViewport();
-        super.onDetachedFromWindow();
-    }
-'''),
+    }'''),
         ],
         "Gamepads.java": [
             ('''    static boolean is(InputDevice d) {
@@ -429,6 +513,10 @@ def patch_java(source: Path) -> None:
             text = require_replace(text, old, new, f"{filename}: {old}")
         path.write_text(text, encoding="utf-8")
 
+    panel_path = base / "PanelView.java"
+    panel_text = patch_panel_view_detach(panel_path.read_text(encoding="utf-8"))
+    panel_path.write_text(panel_text, encoding="utf-8")
+
     help_path = base / "Help.java"
     help_text = help_path.read_text(encoding="utf-8")
     help_text = remove_if_present(
@@ -515,10 +603,8 @@ def patch_java(source: Path) -> None:
 
     build_path = source / "scripts/build_apk.sh"
     build_text = build_path.read_text(encoding="utf-8")
-    asset_loop = "for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
-    asset_loop_patched = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do"
-    build_text = require_replace(build_text, asset_loop, asset_loop_patched,
-                                 "copie du helper Win32 dans les assets APK")
+    build_text = patch_build_asset_loop(build_text)
+    build_text = patch_build_app_label(build_text)
     build_path.write_text(build_text, encoding="utf-8")
 
 

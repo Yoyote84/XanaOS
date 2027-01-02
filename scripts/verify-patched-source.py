@@ -234,6 +234,34 @@ def main() -> None:
         raise SystemExit("Le service de gestes tactiles n'est pas déclaré.")
     if 'xanaosandroid.exe' not in kernel or 'xanaosandroid.exe' not in native_build:
         raise SystemExit("Le helper Win32 n'est pas copié dans Windows/System32 et les assets APK.")
+    driver_asset_lines = [
+        line.strip() for line in native_build.splitlines()
+        if line.strip().startswith("for f in pntshell.exe xanaosandroid.exe pnt{")
+        and line.strip().endswith("{,64,32}.dll; do")
+    ]
+    if len(driver_asset_lines) != 1:
+        raise SystemExit("La boucle d'assets PocketNT avec le helper XanaOS est absente ou ambiguë.")
+    driver_names = set(driver_asset_lines[0].split("pnt{", 1)[1].split("}", 1)[0].split(","))
+    required_driver_families = {"video", "camera", "mf", "devenum", "capture"}
+    missing_driver_families = sorted(required_driver_families - driver_names)
+    if missing_driver_families:
+        raise SystemExit(
+            "Les pilotes PocketNT caméra/vidéo/capture sont absents des assets APK : "
+            + ", ".join(missing_driver_families)
+        )
+    for family in ("video", "camera", "mf", "devenum", "capture"):
+        for suffix, source_name, target_dir, target_name in (
+            ("", f"pnt{family}.dll", "System32", f"pnt{family}.dll"),
+            ("64", f"pnt{family}64.dll", "System32", f"pnt{family}64.dll"),
+            ("32", f"pnt{family}32.dll", "SysWOW64", f"pnt{family}.dll"),
+        ):
+            entry = f'{{"{source_name}", "{target_dir}/{target_name}"}}'
+            if entry not in kernel:
+                raise SystemExit(
+                    "Kernel.updatePrograms() ne préserve pas le pilote dans les rootfs existants : " + entry
+                )
+    if 'cp "$ROOT/build/android/pntvideo" "$OUT/apk/lib/arm64-v8a/libpntvideo.so"' not in native_build:
+        raise SystemExit("La bibliothèque native de décodage vidéo pntvideo.so n'est pas empaquetée.")
     for feature in ("ImageReader.newInstance", "PixelFormat.RGBA_8888", "acquireLatestImage",
                     "getRowStride", "getPixelStride", "image.close()"):
         if feature not in android_window_surface:
