@@ -65,6 +65,21 @@ def patch_build_asset_loop(build_text: str) -> str:
     lines[index] = prefix + "xanaosandroid.exe " + body[len(prefix):] + newline
     return "".join(lines)
 
+
+def patch_build_app_label(build_text: str) -> str:
+    """Keep the custom XanaOS package label when PocketNT prepares a dev build."""
+    old = r"\1PocketNT dev/"
+    new = r"\1XanaOS/"
+    old_count = build_text.count(old)
+    new_count = build_text.count(new)
+    if old_count == 1 and new_count == 0:
+        return build_text.replace(old, new, 1)
+    if old_count == 0 and new_count == 1:
+        return build_text
+    raise SystemExit(
+        "Patch impossible : le remplacement du nom d'application PocketNT dev est absent ou ambigu."
+    )
+
 def version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
@@ -550,6 +565,7 @@ def patch_java(source: Path) -> None:
     build_path = source / "scripts/build_apk.sh"
     build_text = build_path.read_text(encoding="utf-8")
     build_text = patch_build_asset_loop(build_text)
+    build_text = patch_build_app_label(build_text)
     build_path.write_text(build_text, encoding="utf-8")
 
 
