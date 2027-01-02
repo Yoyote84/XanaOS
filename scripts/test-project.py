@@ -68,7 +68,7 @@ def main() -> None:
     assert patch_panel_view_detach(upstream_detach) == patched_detach
     assert patch_panel_view_detach(patched_detach) == patched_detach, "PanelView detach patch must be idempotent."
     try:
-        patch_panel_view_detach(upstream_detach + "\\n" + patched_detach)
+        patch_panel_view_detach(upstream_detach + "\n" + patched_detach)
     except SystemExit as error:
         assert "exactement un" in str(error)
     else:
