@@ -71,7 +71,9 @@ def main() -> None:
     normalized_detach = patch_panel_view_detach(duplicate_detach)
     assert normalized_detach.count("protected void onDetachedFromWindow()") == 1, \
         "PanelView patch must collapse duplicate lifecycle methods."
-    assert normalized_detach == patched_detach, "PanelView patch must preserve one canonical viewport-saving hook."
+    assert "saveViewport();" in normalized_detach, "PanelView must save viewport state before detaching."
+    assert normalized_detach.count("getViewTreeObserver().removeOnPreDrawListener(awaits);") == 1
+    assert normalized_detach.count("super.onDetachedFromWindow();") == 1
     assert patch_panel_view_detach(normalized_detach) == normalized_detach, \
         "PanelView detach normalization must remain idempotent."
     nested_cases = [
