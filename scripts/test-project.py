@@ -53,6 +53,26 @@ def main() -> None:
         assert "nom d'application" in str(error)
     else:
         raise AssertionError("The app label patch must fail closed when upstream changes its label command.")
+    patch_panel_view_detach = patcher["patch_panel_view_detach"]
+    upstream_detach = """    @Override
+    protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
+        super.onDetachedFromWindow();
+    }"""
+    patched_detach = """    @Override
+    protected void onDetachedFromWindow() {
+        saveViewport();
+        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
+        super.onDetachedFromWindow();
+    }"""
+    assert patch_panel_view_detach(upstream_detach) == patched_detach
+    assert patch_panel_view_detach(patched_detach) == patched_detach, "PanelView detach patch must be idempotent."
+    try:
+        patch_panel_view_detach(upstream_detach + "\\n" + patched_detach)
+    except SystemExit as error:
+        assert "exactement un" in str(error)
+    else:
+        raise AssertionError("PanelView patch must reject duplicate onDetachedFromWindow() methods.")
     nested_cases = [
         (
             "private float zoom = 1, panX, panY;",
