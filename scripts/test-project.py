@@ -34,6 +34,17 @@ def main() -> None:
         assert "pntvideo" in str(error)
     else:
         raise AssertionError("The PocketNT 0.6.2 patch must fail closed when video DLL assets are missing.")
+    patch_build_app_label = patcher["patch_build_app_label"]
+    build_label_source = r'''sed -E "s/(<string name=\"app_name\"[^>]*>)[^<]*/\1PocketNT dev/" "$RES/values/strings.xml" > "$OUT/resrc/values/strings.xml"'''
+    build_label_expected = build_label_source.replace(r"\1PocketNT dev/", r"\1XanaOS/")
+    assert patch_build_app_label(build_label_source) == build_label_expected
+    assert patch_build_app_label(build_label_expected) == build_label_expected, "XanaOS app label patch must be idempotent."
+    try:
+        patch_build_app_label("build script without the custom app label command")
+    except SystemExit as error:
+        assert "nom d'application" in str(error)
+    else:
+        raise AssertionError("The app label patch must fail closed when upstream changes its label command.")
     nested_cases = [
         (
             "private float zoom = 1, panX, panY;",
