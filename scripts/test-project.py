@@ -67,12 +67,13 @@ def main() -> None:
     }"""
     assert patch_panel_view_detach(upstream_detach) == patched_detach
     assert patch_panel_view_detach(patched_detach) == patched_detach, "PanelView detach patch must be idempotent."
-    try:
-        patch_panel_view_detach(upstream_detach + "\n" + patched_detach)
-    except SystemExit as error:
-        assert "exactement un" in str(error)
-    else:
-        raise AssertionError("PanelView patch must reject duplicate onDetachedFromWindow() methods.")
+    duplicate_detach = upstream_detach + "\n\n" + patched_detach
+    normalized_detach = patch_panel_view_detach(duplicate_detach)
+    assert normalized_detach.count("protected void onDetachedFromWindow()") == 1, \
+        "PanelView patch must collapse duplicate lifecycle methods."
+    assert normalized_detach == patched_detach, "PanelView patch must preserve one canonical viewport-saving hook."
+    assert patch_panel_view_detach(normalized_detach) == normalized_detach, \
+        "PanelView detach normalization must remain idempotent."
     nested_cases = [
         (
             "private float zoom = 1, panX, panY;",
