@@ -18,7 +18,7 @@ Le script amont scripts/build_apk.sh compile le noyau utilisateur, les biblioth�
 Préparer d’abord la source PocketNT correspondant exactement à upstream/versions.json, puis installer les dépendances ci-dessus.
 
 ~~~bash
-git clone --depth 1 --branch v0.6.2 https://github.com/everettjf/PocketNT.git /tmp/PocketNT
+git clone --depth 1 --branch v0.6.5 https://github.com/everettjf/PocketNT.git /tmp/PocketNT
 python3 scripts/apply-pocketnt-patches.py /tmp/PocketNT
 python3 scripts/verify-patched-source.py /tmp/PocketNT
 POCKETNT_APP_ID=com.xanaos.launcher bash /tmp/PocketNT/scripts/build_apk.sh
