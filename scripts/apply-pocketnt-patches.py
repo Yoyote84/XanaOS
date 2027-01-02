@@ -89,28 +89,31 @@ def patch_build_app_label(build_text: str) -> str:
 
 
 def patch_panel_view_detach(panel_text: str) -> str:
-    """Save XanaOS viewport state inside PocketNT's existing detach lifecycle hook."""
-    upstream_method = '''    @Override
-    protected void onDetachedFromWindow() {
-        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
-        super.onDetachedFromWindow();
-    }'''
-    patched_method = '''    @Override
+    """Normalize PocketNT's detach hook and persist XanaOS viewport state exactly once."""
+    method_pattern = re.compile(
+        r"(?ms)^    @Override\n    protected void onDetachedFromWindow\(\) \{.*?^    \}"
+    )
+    methods = list(method_pattern.finditer(panel_text))
+    if not methods:
+        raise SystemExit("Patch impossible : onDetachedFromWindow() absent de PanelView.")
+    for match in methods:
+        body = match.group(0)
+        if "getViewTreeObserver().removeOnPreDrawListener(awaits);" not in body or "super.onDetachedFromWindow();" not in body:
+            raise SystemExit("Patch impossible : contenu inattendu dans onDetachedFromWindow().")
+    patched_method = """    @Override
     protected void onDetachedFromWindow() {
         saveViewport();
         getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
         super.onDetachedFromWindow();
-    }'''
-    panel_text = require_replace(
-        panel_text, upstream_method, patched_method,
-        "PanelView : sauvegarde du viewport à la fermeture de la vue",
-    )
-    method_count = len(re.findall(r"(?m)^\s*protected\s+void\s+onDetachedFromWindow\s*\(", panel_text))
-    if method_count != 1:
-        raise SystemExit(
-            "PanelView doit conserver exactement un onDetachedFromWindow() ; "
-            f"{method_count} méthodes trouvées."
-        )
+    }"""
+    # Keep one canonical lifecycle hook even if an earlier patch pass or upstream
+    # variant left duplicate declarations in the working source.
+    first = methods[0]
+    panel_text = panel_text[:first.start()] + patched_method + panel_text[first.end():]
+    for match in reversed(methods[1:]):
+        panel_text = panel_text[:match.start()] + panel_text[match.end():]
+    if len(list(method_pattern.finditer(panel_text))) != 1:
+        raise SystemExit("PanelView doit conserver exactement un onDetachedFromWindow().")
     return panel_text
 
 def version_code(version: str) -> int:
