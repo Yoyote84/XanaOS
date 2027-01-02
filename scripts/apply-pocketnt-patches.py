@@ -55,8 +55,15 @@ def patch_build_asset_loop(build_text: str) -> str:
     if len(matches) != 1:
         raise SystemExit("Patch impossible : boucle d'assets PocketNT absente ou ambiguë.")
     index, original, dll_names, has_helper = matches[0]
-    if "video" not in dll_names.split(","):
+    dll_families = set(dll_names.split(","))
+    if "video" not in dll_families:
         raise SystemExit("PocketNT doit empaqueter les DLL vidéo pntvideo.dll, pntvideo64.dll et pntvideo32.dll.")
+    required_drivers = {"camera", "mf", "devenum", "capture"}
+    missing_drivers = sorted(required_drivers - dll_families)
+    if missing_drivers:
+        raise SystemExit(
+            "PocketNT doit empaqueter les pilotes caméra/capture : " + ", ".join(missing_drivers)
+        )
     if has_helper:
         return build_text
 
