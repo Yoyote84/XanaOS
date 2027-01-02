@@ -7,6 +7,7 @@
 - Renforce les contrôles de régression : `pntvideo.dll`, `pntvideo64.dll`, `pntvideo32.dll` et `pntvideo.so` doivent rester empaquetés.
 - Vérifie que `Kernel.updatePrograms()` continue d'actualiser les DLL vidéo dans les rootfs Windows déjà installés.
 - Conserve Android compile SDK 36, target SDK 36 et min SDK 26 ; aucune hausse du niveau Android cible n'est introduite.
+- Corrige le nom d'application dans le chemin de build PocketNT personnalisé pour garantir le libellé Android `XanaOS` après compilation.
 
 ## 0.2.3
 
