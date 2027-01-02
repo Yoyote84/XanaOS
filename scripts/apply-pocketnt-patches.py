@@ -106,12 +106,18 @@ def patch_panel_view_detach(panel_text: str) -> str:
         getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
         super.onDetachedFromWindow();
     }"""
-    # Keep one canonical lifecycle hook even if an earlier patch pass or upstream
-    # variant left duplicate declarations in the working source.
-    first = methods[0]
-    panel_text = panel_text[:first.start()] + patched_method + panel_text[first.end():]
-    for match in reversed(methods[1:]):
-        panel_text = panel_text[:match.start()] + panel_text[match.end():]
+    # Rewrite all original matches in one regex pass. Editing from saved offsets
+    # after replacing the first match shifts the offsets of later duplicates.
+    canonical_written = False
+
+    def normalize_method(match: re.Match[str]) -> str:
+        nonlocal canonical_written
+        if canonical_written:
+            return ""
+        canonical_written = True
+        return patched_method
+
+    panel_text = method_pattern.sub(normalize_method, panel_text)
     if len(list(method_pattern.finditer(panel_text))) != 1:
         raise SystemExit("PanelView doit conserver exactement un onDetachedFromWindow().")
     return panel_text
