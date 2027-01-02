@@ -17,23 +17,31 @@ def main() -> None:
     assert config["device"]["model"] == "SM-F741B"
     assert config["device"]["abi"] == "arm64-v8a"
     assert config["upstream"]["repository"] == "everettjf/PocketNT"
-    assert config["upstream"]["tag"] == "v0.6.2"
-    assert config["upstream"]["commit"] == "bca8a4948c8decd27fad4ef3e7fe2a94b69e658d"
+    assert config["upstream"]["tag"] == "v0.6.5"
+    assert config["upstream"]["commit"] == "e030b4b3ea4328b6d4c7272efcda9c33606b5336"
     assert config["android"]["compile_sdk"] >= config["android"]["target_sdk"]
     assert config["android"]["min_sdk"] == 26
     patcher = runpy.run_path(str(ROOT / "scripts/apply-pocketnt-patches.py"), run_name="xanaos_patcher_test")
     require_replace = patcher["require_replace"]
     patch_build_asset_loop = patcher["patch_build_asset_loop"]
-    source_loop = "for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk,video}{,64,32}.dll; do"
-    patched_loop = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,sxs,ui,gl,vk,video}{,64,32}.dll; do"
+    source_loop = "for f in pntshell.exe pnt{d3d,audio,camera,mf,devenum,capture,sxs,ui,gl,vk,video}{,64,32}.dll; do"
+    patched_loop = "for f in pntshell.exe xanaosandroid.exe pnt{d3d,audio,camera,mf,devenum,capture,sxs,ui,gl,vk,video}{,64,32}.dll; do"
     assert patch_build_asset_loop(source_loop) == patched_loop
     assert patch_build_asset_loop(patched_loop) == patched_loop, "PocketNT asset patch must be idempotent."
+    for family in ("camera", "mf", "devenum", "capture", "video"):
+        assert family in source_loop, "PocketNT 0.6.5 driver family must be preserved: " + family
     try:
-        patch_build_asset_loop("for f in pntshell.exe pnt{d3d,audio,sxs,ui,gl,vk}{,64,32}.dll; do")
+        patch_build_asset_loop(source_loop.replace(",capture", ""))
+    except SystemExit as error:
+        assert "capture" in str(error)
+    else:
+        raise AssertionError("The PocketNT 0.6.5 asset patch must fail closed when capture DLLs are missing.")
+    try:
+        patch_build_asset_loop("for f in pntshell.exe pnt{d3d,audio,camera,mf,devenum,capture,sxs,ui,gl,vk}{,64,32}.dll; do")
     except SystemExit as error:
         assert "pntvideo" in str(error)
     else:
-        raise AssertionError("The PocketNT 0.6.2 patch must fail closed when video DLL assets are missing.")
+        raise AssertionError("The PocketNT 0.6.5 patch must fail closed when video DLL assets are missing.")
     patch_build_app_label = patcher["patch_build_app_label"]
     build_label_source = r'''sed -E "s/(<string name=\"app_name\"[^>]*>)[^<]*/\1PocketNT dev/" "$RES/values/strings.xml" > "$OUT/resrc/values/strings.xml"'''
     build_label_expected = build_label_source.replace(r"\1PocketNT dev/", r"\1XanaOS/")
