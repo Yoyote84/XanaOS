@@ -87,6 +87,32 @@ def patch_build_app_label(build_text: str) -> str:
         "Patch impossible : le remplacement du nom d'application PocketNT dev est absent ou ambigu."
     )
 
+
+def patch_panel_view_detach(panel_text: str) -> str:
+    """Save XanaOS viewport state inside PocketNT's existing detach lifecycle hook."""
+    upstream_method = '''    @Override
+    protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
+        super.onDetachedFromWindow();
+    }'''
+    patched_method = '''    @Override
+    protected void onDetachedFromWindow() {
+        saveViewport();
+        getViewTreeObserver().removeOnPreDrawListener(awaits);  // the window goes on with something else
+        super.onDetachedFromWindow();
+    }'''
+    panel_text = require_replace(
+        panel_text, upstream_method, patched_method,
+        "PanelView : sauvegarde du viewport à la fermeture de la vue",
+    )
+    method_count = len(re.findall(r"(?m)^\\s*protected\\s+void\\s+onDetachedFromWindow\\s*\\(", panel_text))
+    if method_count != 1:
+        raise SystemExit(
+            "PanelView doit conserver exactement un onDetachedFromWindow() ; "
+            f"{method_count} méthodes trouvées."
+        )
+    return panel_text
+
 def version_code(version: str) -> int:
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
     if not match:
@@ -389,14 +415,7 @@ def patch_java(source: Path) -> None:
                 .putFloat(screenProfile + "viewport_pan_x", panX)
                 .putFloat(screenProfile + "viewport_pan_y", panY)
                 .apply();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        saveViewport();
-        super.onDetachedFromWindow();
-    }
-'''),
+    }'''),
         ],
         "Gamepads.java": [
             ('''    static boolean is(InputDevice d) {
@@ -484,6 +503,10 @@ def patch_java(source: Path) -> None:
         for old, new in pairs:
             text = require_replace(text, old, new, f"{filename}: {old}")
         path.write_text(text, encoding="utf-8")
+
+    panel_path = base / "PanelView.java"
+    panel_text = patch_panel_view_detach(panel_path.read_text(encoding="utf-8"))
+    panel_path.write_text(panel_text, encoding="utf-8")
 
     help_path = base / "Help.java"
     help_text = help_path.read_text(encoding="utf-8")
