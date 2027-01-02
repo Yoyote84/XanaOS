@@ -105,7 +105,7 @@ def patch_panel_view_detach(panel_text: str) -> str:
         panel_text, upstream_method, patched_method,
         "PanelView : sauvegarde du viewport à la fermeture de la vue",
     )
-    method_count = len(re.findall(r"(?m)^\\s*protected\\s+void\\s+onDetachedFromWindow\\s*\\(", panel_text))
+    method_count = len(re.findall(r"(?m)^\s*protected\s+void\s+onDetachedFromWindow\s*\(", panel_text))
     if method_count != 1:
         raise SystemExit(
             "PanelView doit conserver exactement un onDetachedFromWindow() ; "
